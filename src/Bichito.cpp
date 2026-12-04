@@ -3,6 +3,7 @@
 #include "ArregloDinamico.h"
 #include "Diccionario.h"
 #include "RTree.h"
+#include "GrafoComida.h"
 #include "gui/Config.h"
 #include <algorithm>
 #include <cmath>
@@ -151,6 +152,7 @@ bool Bichito::condenar()
     condenado = true;
     estado = EstadoBichito::DePaseo;
     siguiendoComida = false;
+    rutaDijkstra.clear();
     velocidad = genetica.velocidad * 0.5f * (inmortal ? 0.60f : 1.0f);
     destinoAleatorio();
     return true;
@@ -162,6 +164,7 @@ void Bichito::evaluarEstado()
     {
         estado = EstadoBichito::Cazando;
         siguiendoComida = false;
+        rutaDijkstra.clear();
         velocidad = genetica.velocidad * (inmortal ? 0.60f : 1.0f);
         return;
     }
@@ -187,53 +190,130 @@ void Bichito::evaluarEstado()
                     (estado == EstadoBichito::DePaseo ? 0.5f : 1.0f) *
                     (inmortal ? 0.60f : 1.0f);
         siguiendoComida = false;
+        if (estado != EstadoBichito::BuscandoComida)
+            rutaDijkstra.clear();
         if (estado == EstadoBichito::DePaseo)
             destinoAleatorio();
     }
 }
 
+/*
+ * @brief Detecta la comida más cercana usando el R-Tree como punto de entrada al grafo
+ *        y calcula con Dijkstra la ruta óptima hacia la comida de mayor prioridad.
+ */
 void Bichito::buscarComida(ArregloDinamico<Comida>& comidas,
-                           Diccionario<int>& indicesComida, const RTree& rtreeComida)
+                           Diccionario<int>& indicesComida,
+                           const RTree& rtreeComida,
+                           const GrafoComida& grafoComida)
 {
-    int idxCercano = -1;
-    float minDist = RANGO_DETECCION_COMIDA;
-    const std::vector<int> idsCercanos = rtreeComida.buscarCercanas(x, y, RANGO_DETECCION_COMIDA);
-    for (int idComida : idsCercanos)
+    // Descartar nodos de la ruta que ya hayan sido consumidos por otro bichito
+    while (!rutaDijkstra.empty())
     {
-        int idx = -1;
-        if (!indicesComida.buscar(idComida, idx))
-            continue;
-        Comida& comida = comidas.obtenerRef(idx);
-        if (!comida.isActiva())
-            continue;
-        const float dx = comida.getX() - x;
-        const float dy = comida.getY() - y;
-        const float distancia = std::sqrt(dx * dx + dy * dy);
-        if (distancia < minDist)
+        int idxNodo = -1;
+        if (indicesComida.buscar(rutaDijkstra.front(), idxNodo) &&
+            comidas.obtenerRef(idxNodo).isActiva())
         {
-            minDist = distancia;
-            idxCercano = idx;
+            break;
+        }
+        rutaDijkstra.erase(rutaDijkstra.begin());
+    }
+
+    // Si no hay ruta activa, localizar entrada con el R-Tree y trazar camino con Dijkstra
+    if (rutaDijkstra.empty())
+    {
+        int idEntrada = -1;
+        float minDist = RANGO_DETECCION_COMIDA;
+        const std::vector<int> idsCercanos = rtreeComida.buscarCercanas(x, y, RANGO_DETECCION_COMIDA);
+
+        for (int idComida : idsCercanos)
+        {
+            int idx = -1;
+            if (!indicesComida.buscar(idComida, idx))
+                continue;
+            const Comida& comida = comidas.obtenerRef(idx);
+            if (!comida.isActiva())
+                continue;
+
+            const float dx = comida.getX() - x;
+            const float dy = comida.getY() - y;
+            const float distancia = std::sqrt(dx * dx + dy * dy);
+            if (distancia < minDist)
+            {
+                minDist = distancia;
+                idEntrada = idComida;
+            }
+        }
+
+        if (idEntrada == -1)
+        {
+            if (siguiendoComida)
+            {
+                siguiendoComida = false;
+                destinoAleatorio();
+            }
+            pasear();
+            return;
+        }
+
+        // Buscar la comida especial (prioridad 1) más cercana para usarla como destino en el grafo
+        int idObjetivo = idEntrada;
+        float mejorDistEspecial = 999999.0f;
+        for (int i = 0; i < comidas.longitud(); ++i)
+        {
+            const Comida& c = comidas.obtenerRef(i);
+            if (!c.isActiva() || c.getPrioridad() != 1)
+                continue;
+
+            const float dx = c.getX() - x;
+            const float dy = c.getY() - y;
+            const float dist = std::sqrt(dx * dx + dy * dy);
+            if (dist < mejorDistEspecial)
+            {
+                mejorDistEspecial = dist;
+                idObjetivo = c.getId();
+            }
+        }
+
+        rutaDijkstra = grafoComida.dijkstra(idEntrada, idObjetivo);
+        if (rutaDijkstra.empty())
+        {
+            rutaDijkstra.push_back(idEntrada);
         }
     }
-    if (idxCercano < 0)
+
+    // Avanzar hacia el siguiente nodo de la ruta calculada por Dijkstra
+    int idxActual = -1;
+    if (!indicesComida.buscar(rutaDijkstra.front(), idxActual))
     {
-        if (siguiendoComida)
+        rutaDijkstra.clear();
+        pasear();
+        return;
+    }
+
+    Comida& comida = comidas.obtenerRef(idxActual);
+    if (!comida.isActiva())
+    {
+        rutaDijkstra.erase(rutaDijkstra.begin());
+        pasear();
+        return;
+    }
+
+    setTarget(comida.getX(), comida.getY());
+    siguiendoComida = true;
+
+    const float dx = comida.getX() - x;
+    const float dy = comida.getY() - y;
+    const float distancia = std::sqrt(dx * dx + dy * dy);
+    if (distancia <= 15.0f)
+    {
+        cambiarVida(static_cast<float>(comida.getPuntosDeVida()));
+        comida.setActiva(false);
+        rutaDijkstra.erase(rutaDijkstra.begin());
+        if (rutaDijkstra.empty())
         {
             siguiendoComida = false;
             destinoAleatorio();
         }
-        pasear();
-        return;
-    }
-    Comida& comida = comidas.obtenerRef(idxCercano);
-    setTarget(comida.getX(), comida.getY());
-    siguiendoComida = true;
-    if (minDist <= 15.0f)
-    {
-        cambiarVida(static_cast<float>(comida.getPuntosDeVida()));
-        comida.setActiva(false);
-        siguiendoComida = false;
-        destinoAleatorio();
     }
 }
 
@@ -346,6 +426,7 @@ void Bichito::actualizarSoloPaseo(float dt)
 
 void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
                          Diccionario<int>& indicesComida, const RTree& rtreeComida,
+                         const GrafoComida& grafoComida,
                          ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices,
                          bool verano, bool invierno)
 {
@@ -411,7 +492,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
     switch (estado)
     {
     case EstadoBichito::BuscandoComida:
-        buscarComida(comidas, indicesComida, rtreeComida);
+        buscarComida(comidas, indicesComida, rtreeComida, grafoComida);
         break;
     case EstadoBichito::BuscandoPareja:
         if (buscarPareja(poblacion, indices, dt))

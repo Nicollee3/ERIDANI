@@ -1,16 +1,15 @@
 /*
- * @file Bichito.h
- * @brief Representa a cada bichito dentro del juego de la vida.
- * @details Tiene atributos privados de identificación y de cuánta vida tiene. Cuenta con setters y getters con validaciones.
- *          La lógica de comida y población utiliza ArregloDinamico.
- * @author Karoll Ramírez / Nicolle (Genética)
- * @OCTUBRE 2026
+- @file Bichito.h
+- @brief Representa a cada bichito dentro del juego de la vida.
+- @details Tiene atributos privados de identificación y de cuánta vida tiene. Cuenta con setters y getters con validaciones.
+-          La lógica de comida y población utiliza ArregloDinamico.
  */
 
 #ifndef BICHITO_H
 #define BICHITO_H
 
 #include <cmath>
+#include <vector>
 // INCLUSIÓN NUEVA: Incorporamos la estructura genética
 #include "Genoma.h" 
 
@@ -20,10 +19,11 @@ class Diccionario;
 template <typename T>
 class ArregloDinamico;
 class RTree;
+class GrafoComida;
 
 /*
- * @enum EstadoBichito
- * @brief Define los posibles estados de comportamiento de un bichito en la simulación.
+- @enum EstadoBichito
+- @brief Define los posibles estados de comportamiento de un bichito en la simulación.
  */
 enum class EstadoBichito
 {
@@ -34,8 +34,8 @@ enum class EstadoBichito
 };
 
 /*
- * @class Bichito
- * @brief Modela una entidad autónoma (bichito) con ciclos de vida y movimiento.
+- @class Bichito
+- @brief Modela una entidad autónoma (bichito) con ciclos de vida y movimiento.
  */
 class Bichito
 {
@@ -60,24 +60,26 @@ private:
     int idMadre;
     bool nacidoPorMitosis;
     bool portador;
+    std::vector<int> rutaDijkstra;
 
     // NUEVO ATRIBUTO: El genoma que almacena los 2 genes estáticos y el metabolismo acoplado a la velocidad.
     Genoma genetica;
 
     // Declaración de métodos privados (sus cuerpos están en el .cpp)
     /*
-     * @brief Decide el estado del bichito según su vida y su cooldown.
+- @brief Decide el estado del bichito según su vida y su cooldown.
      */
     void evaluarEstado();
     /*
-     * @brief Controla el movimiento de patrullaje o paseo cuando no hay estímulos cercanos.
+- @brief Controla el movimiento de patrullaje o paseo cuando no hay estímulos cercanos.
      */
     void pasear();
     /*
-     * @brief Genera un x,y aleatorio para pasear()
+- @brief Genera un x,y aleatorio para pasear()
      */
     void destinoAleatorio();
-    void buscarComida(ArregloDinamico<Comida>& comidas, Diccionario<int>& indicesComida, const RTree& rtreeComida);
+    void buscarComida(ArregloDinamico<Comida>& comidas, Diccionario<int>& indicesComida,
+                      const RTree& rtreeComida, const GrafoComida& grafoComida);
     
     // NUEVO MÉTODO PRIVADO: Exclusivo para bichitos con el gen Caníbal
     void buscarPresa(ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices);
@@ -88,7 +90,7 @@ private:
 
 public:
     /*
-     * @brief Construye un nuevo objeto Bichito con valores predeterminados.
+- @brief Construye un nuevo objeto Bichito con valores predeterminados.
      */
     Bichito();
     
@@ -96,8 +98,8 @@ public:
     Bichito(int _id, float _vida, float _x = 0.0f, float _y = 0.0f, Genoma _genes = Genoma());
 
     /*
-     * @GETTERS Y SETTERS
-     * @brief Métodos de acceso y modificación para los atributos privados del bichito.
+- @GETTERS Y SETTERS
+- @brief Métodos de acceso y modificación para los atributos privados del bichito.
      */
     int getId() const { return id; }
     float getVida() const { return vida; }
@@ -116,6 +118,7 @@ public:
     int getIdParejaObjetivo() const { return idParejaObjetivo; }
     float getCooldownReproduccion() const { return cooldownReproduccion; }
     float getDestelloTeletransporte() const { return destelloTeletransporte; }
+    const std::vector<int>& getRutaDijkstra() const { return rutaDijkstra; }
     
     // NUEVO GETTER: Para acceder a los genes desde fuera (ej. para el Árbol Genealógico)
     Genoma getGenetica() const { return genetica; }
@@ -177,22 +180,23 @@ public:
     bool condenar();
 
     /*
-     * @brief Desplaza al bichito de manera fluida hacia su posición objetivo (targetX, targetY).
-     * @param dt Incremento de tiempo (delta time) transcurrido en el fotograma.
+- @brief Desplaza al bichito de manera fluida hacia su posición objetivo (targetX, targetY).
+- @param dt Incremento de tiempo (delta time) transcurrido en el fotograma.
      */
     void moverHaciaObjetivo(float dt);
     void actualizarSoloPaseo(float dt);
     /*
-     * @brief Actualiza la lógica del bichito (estado, movimiento) en cada ciclo del juego.
-     * @param dt Incremento de tiempo transcurrido.
+- @brief Actualiza la lógica del bichito (estado, movimiento) en cada ciclo del juego.
+- @param dt Incremento de tiempo transcurrido.
      */
     void actualizar(float dt, ArregloDinamico<Comida>& comidas, Diccionario<int>& indicesComida,
-                    const RTree& rtreeComida, ArregloDinamico<Bichito>& poblacion,
+                    const RTree& rtreeComida, const GrafoComida& grafoComida,
+                    ArregloDinamico<Bichito>& poblacion,
                     Diccionario<int>& indices, bool verano = false, bool invierno = false);
     
     /*
-     * @brief Incrementa o decrementa la vida actual del bichito de forma segura (siempre queda entre 0 y 200).
-     * @param delta Cantidad de vida a sumar (positiva) o restar (negativa).
+- @brief Incrementa o decrementa la vida actual del bichito de forma segura (siempre queda entre 0 y 200).
+- @param delta Cantidad de vida a sumar (positiva) o restar (negativa).
      */
     void cambiarVida(float delta);
 };

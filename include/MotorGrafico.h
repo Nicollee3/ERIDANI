@@ -13,6 +13,7 @@
 #include "GeneticaHistoria.h"
 #include "MotorDesastres.h"
 #include "RTree.h"
+#include "GrafoComida.h"
 #include "gui/PanelGenetica.h"
 
 class GestorRecursos; // declaración adelantada
@@ -28,6 +29,8 @@ private:
     // El motor solo necesita saber qué tan grande es el "mundo" donde viven los bichitos.
     sf::Vector2f tamanoMundo;
     RTree rtreeComida;
+    GrafoComida grafoComida;
+    bool grafoSucio = true;
     ArregloDinamico<Bichito>& poblacion;
     ArregloDinamico<Comida> comidasActivas;
     Diccionario<int> indicesBichitos;
@@ -101,6 +104,19 @@ private:
     void eliminarComidaEn(int indice);
     void vaciarComidas();
 
+    /*
+     * @brief Reconstruye el grafo ponderado de comidas usando el R-Tree y ejecuta Kruskal.
+     * @details Conecta las comidas activas cercanas dentro de un radio máximo, asigna
+     *          pesos basados en distancia y prioridad, y calcula el Árbol de Expansión Mínima.
+     */
+    void actualizarGrafoComida();
+
+    /*
+     * @brief Dibuja en pantalla las aristas del Árbol de Expansión Mínima (Kruskal)
+     *        y la ruta activa de Dijkstra del bichito seleccionado.
+     */
+    void dibujarGrafoComida(sf::RenderTarget& destino) const;
+
     void mezclarBolsaComida();
     int obtenerRarezaSiguiente();
     float calcularIntervaloComida(const std::string& nombreEstacion);
@@ -131,7 +147,7 @@ public:
     void cargarEscenarioReproduccion();
     void cargarSimulacionGeneral(); // Inicia el modo normal pausado con bichitos aleatorios
 
-    // ---------- NUEVO: control desde la barra lateral ----------
+    // control desde la barra lateral 
     void setPausa(bool p) { pausado = p; }
     bool estaPausado() const { return pausado; }
 
@@ -150,7 +166,7 @@ public:
     bool tieneGenRegistrado(GenEstatico gen) const;
     void quitarBichito();
 
-    // ---------- Integración Modo Historia ----------
+    // Integración Modo Historia 
     void cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
                                const std::vector<TipoDesastre>& desastresPlaneta,
                                GenHistoria genNativo);
@@ -159,17 +175,17 @@ public:
     float calcularTasaCombustiblePorSegundo() const;
     bool actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre);
 
-    // ---------- Desastres Naturales y The Reaper ----------
+    //  Desastres Naturales y The Reaper
     ResultadoDesastre activarDesastre(TipoDesastre tipo);
     MotorDesastres& getMotorDesastres() { return motorDesastres; }
     std::string getResumenUltimoDesastre() const { return motorDesastres.getResumenUltimoDesastre(); }
 
-    // ---------- NUEVO: información para mostrar ----------
+    //  información para mostrar
     ModoSimulacion getModo() const { return modoActual; }
     Estacion getEstacionActual() { return estaciones.obtener_actual(); } // no es const: obtener_actual() no lo es
-    int getNumBichitos() { return poblacion.longitud(); }
+    int getNumBichitos() const { return poblacion.longitud(); }
     int getNumComidas() const { return comidasActivas.longitud(); }
-    int getCapacidadPoblacion() { return poblacion.capacidad(); }
+    int getCapacidadPoblacion() const { return poblacion.capacidad(); }
     int getMuertesHambre() const { return muertesHambre; }
     int getMuertesVejez() const { return muertesVejez; }
 };
