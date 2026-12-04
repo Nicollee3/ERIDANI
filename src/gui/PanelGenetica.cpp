@@ -16,7 +16,7 @@ namespace
         case GenEstatico::CANIBALISMO: return "Canibalismo";
         case GenEstatico::VAMPIRISMO: return "Vampirismo";
         case GenEstatico::TELETRANSPORTARSE: return "Teletransporte";
-        case GenEstatico::INMORTAL: return "Inmortal";
+        case GenEstatico::INMORTAL: return "Ancestral";
         case GenEstatico::MITOSIS: return "Mitosis";
         case GenEstatico::NINGUNO: default: return "Ninguno";
         }
@@ -30,7 +30,7 @@ namespace
         case GenEstatico::CANIBALISMO: return "C";
         case GenEstatico::VAMPIRISMO: return "V";
         case GenEstatico::TELETRANSPORTARSE: return "T";
-        case GenEstatico::INMORTAL: return "M";
+        case GenEstatico::INMORTAL: return "A";
         case GenEstatico::MITOSIS: return "D";
         case GenEstatico::NINGUNO: default: return "-";
         }

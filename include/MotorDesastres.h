@@ -13,6 +13,7 @@
 #include <array>
 #include <functional>
 #include <string>
+#include <vector>
 #include "ArregloDinamico.h"
 #include "Bichito.h"
 #include "ColaConPrioridad.h"
@@ -28,7 +29,19 @@ enum class TipoDesastre
     Meteoritos,
     LluviaAcida,
     TormentaSolar,
-    ErupcionVolcanica
+    ErupcionVolcanica,
+    TormentaMagnetica,
+    PulsoGravitacional,
+    EclipseCosmico,
+    SismoTectonico,
+    TsunamiAbisal,
+    TormentaArenaSolar,
+    LluviaMagma,
+    VentiscaCriogenica,
+    CaidaAnillos,
+    PulsoSupernova,
+    MicroSingularidad,
+    LluviaCometas
 };
 
 /*
@@ -60,6 +73,18 @@ public:
     static constexpr int BAJAS_LLUVIA_ACIDA = 30;
     static constexpr int BAJAS_TORMENTA_SOLAR = 100;
     static constexpr int BAJAS_ERUPCION_VOLCANICA = 60;
+    static constexpr int BAJAS_TORMENTA_MAGNETICA = 25;
+    static constexpr int BAJAS_PULSO_GRAVITACIONAL = 40;
+    static constexpr int BAJAS_ECLIPSE_COSMICO = 18;
+    static constexpr int BAJAS_SISMO_TECTONICO = 32;
+    static constexpr int BAJAS_TSUNAMI_ABISAL = 38;
+    static constexpr int BAJAS_TORMENTA_ARENA = 26;
+    static constexpr int BAJAS_LLUVIA_MAGMA = 44;
+    static constexpr int BAJAS_VENTISCA_CRIO = 30;
+    static constexpr int BAJAS_CAIDA_ANILLOS = 42;
+    static constexpr int BAJAS_PULSO_SUPERNOVA = 55;
+    static constexpr int BAJAS_MICRO_SINGULARIDAD = 60;
+    static constexpr int BAJAS_LLUVIA_COMETAS = 22;
 
     // Control de sobrepoblación y desastres aleatorios poco frecuentes
     static constexpr int UMBRAL_SOBREPOBLACION = 160;
@@ -79,6 +104,8 @@ public:
      * @brief Configura el umbral de sobrepoblación y la población objetivo tras equilibrar.
      */
     void setLimitesSobrepoblacion(int umbralMaximo, int objetivoEquilibrio);
+    void setDesastresPermitidos(const std::vector<TipoDesastre> &permitidos);
+    const std::vector<TipoDesastre> &getDesastresPermitidos() const { return desastresPermitidos; }
 
     /*
      * @brief Reinicia el registro del último desastre.
@@ -131,6 +158,7 @@ private:
 
     int umbralSobrepoblacion;
     int objetivoEquilibrio;
+    std::vector<TipoDesastre> desastresPermitidos;
 
     void poblarColaReaper(ArregloDinamico<Bichito> &poblacion, bool priorizarMasViejos);
 };

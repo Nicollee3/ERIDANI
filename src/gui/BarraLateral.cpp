@@ -35,7 +35,7 @@ BarraLateral::BarraLateral(GestorRecursos& recursos, MotorGrafico& motor, std::f
       alVolverAlMenu_(std::move(alVolverAlMenu)),
       btnPausa_(nullptr),
       btnPrioridad_{nullptr, nullptr, nullptr},
-      titulo_(recursos, "SIMULACIÓN", 20, sf::Vector2f(CX, 20), Etiqueta::Alineacion::Centro),
+      titulo_(recursos, "MODO SANDBOX", 20, sf::Vector2f(CX, 20), Etiqueta::Alineacion::Centro),
       lineaEstacion_(recursos, "", 13, sf::Vector2f(X0 + MARGEN, 50)),
       lineaBichitos_(recursos, "", 13, sf::Vector2f(X0 + MARGEN, 68)),
       lineaComida_(recursos, "", 13, sf::Vector2f(X0 + MARGEN, 86)),

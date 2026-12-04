@@ -59,6 +59,7 @@ private:
     int idPadre;
     int idMadre;
     bool nacidoPorMitosis;
+    bool portador;
 
     // NUEVO ATRIBUTO: El genoma que almacena los 2 genes estáticos y el metabolismo acoplado a la velocidad.
     Genoma genetica;
@@ -124,6 +125,8 @@ public:
     int getIdPadre() const { return idPadre; }
     int getIdMadre() const { return idMadre; }
     bool nacioPorMitosis() const { return nacidoPorMitosis; }
+    bool esPortador() const { return portador; }
+    void setPortador(bool _p) { portador = _p; }
 
     void setId(int _id) { id = _id; }
     bool setVida(float _vida);

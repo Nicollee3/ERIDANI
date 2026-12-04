@@ -82,7 +82,7 @@ Bichito::Bichito()
       tiempoCercaPareja(0.0f), idParejaObjetivo(-1), cooldownReproduccion(0.0f),
       cooldownTeletransporte(0.0f), destelloTeletransporte(0.0f),
       siguiendoComida(false), condenado(false), generacion(1), idPadre(-1),
-      idMadre(-1), nacidoPorMitosis(false), genetica()
+      idMadre(-1), nacidoPorMitosis(false), portador(false), genetica()
 {
     setVida(vida);
 }
@@ -94,7 +94,7 @@ Bichito::Bichito(int _id, float _vida, float _x, float _y, Genoma _genes)
       tiempoCercaPareja(0.0f), idParejaObjetivo(-1), cooldownReproduccion(0.0f),
       cooldownTeletransporte(0.0f), destelloTeletransporte(0.0f),
       siguiendoComida(false), condenado(false), generacion(1), idPadre(-1),
-      idMadre(-1), nacidoPorMitosis(false), genetica(_genes)
+      idMadre(-1), nacidoPorMitosis(false), portador(false), genetica(_genes)
 {
     inmortal = tieneGenoma(genetica, GenEstatico::INMORTAL);
     velocidad = genetica.velocidad * (inmortal ? 0.60f : 1.0f);

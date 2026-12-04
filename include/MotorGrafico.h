@@ -10,11 +10,14 @@
 #include "ColaCircular.h"
 #include "Diccionario.h"
 #include "ArbolGenealogico.h"
+#include "GeneticaHistoria.h"
 #include "MotorDesastres.h"
 #include "RTree.h"
 #include "gui/PanelGenetica.h"
 
 class GestorRecursos; // declaración adelantada
+struct BichitoGuardado;
+class EstadoHistoria;
 
 enum class ModoSimulacion { Normal, EscenarioCompetencia, EscenarioReproduccion };
 
@@ -75,6 +78,8 @@ private:
     int agentesCompetencia; // bichitos del Escenario 1
     int bichitosIniciales;  // bichitos iniciales de la simulación general
     int idBichitoSeleccionado; // ID del bichito inspeccionado con clic izquierdo (-1 = ninguno)
+    GenHistoria genNativoPlaneta;
+    float temporizadorMutacionHistoria;
 
     // Métodos de actualización de física y lógica
     void actualizarFisica(float dt);
@@ -141,8 +146,18 @@ public:
     void setDuracionEstacion(float segundos) { if (segundos > 0.0f) tiempoCambioEstacion = segundos; }
 
     void agregarBichito(GenEstatico gen = GenEstatico::NINGUNO);
+    void agregarBichitoHistoria(GenHistoria gen);
     bool tieneGenRegistrado(GenEstatico gen) const;
     void quitarBichito();
+
+    // ---------- Integración Modo Historia ----------
+    void cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
+                               const std::vector<TipoDesastre>& desastresPlaneta,
+                               GenHistoria genNativo);
+    std::vector<BichitoGuardado> exportarColoniaHistoria() const;
+    std::vector<BichitoGuardado> extraerBichitosParaNave(int maximo);
+    float calcularTasaCombustiblePorSegundo() const;
+    bool actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre);
 
     // ---------- Desastres Naturales y The Reaper ----------
     ResultadoDesastre activarDesastre(TipoDesastre tipo);

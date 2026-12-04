@@ -2,6 +2,7 @@
 #define GUI_PANEL_GENES_H
 
 #include <SFML/Graphics.hpp>
+#include <functional>
 #include "Genoma.h"
 
 class GestorRecursos;
@@ -10,7 +11,8 @@ class MotorGrafico;
 class PanelGenes
 {
 public:
-    PanelGenes(GestorRecursos& recursos, MotorGrafico& motor);
+    PanelGenes(GestorRecursos& recursos, MotorGrafico& motor,
+               std::function<bool(GenEstatico)> genPermitido = {});
 
     bool procesarEvento(const sf::Event& evento);
     bool cerrarSelector();
@@ -22,6 +24,9 @@ private:
     sf::Vector2f posicionMouse_;
     GestorRecursos& recursos_;
     MotorGrafico& motor_;
+    std::function<bool(GenEstatico)> genPermitido_;
+
+    bool esGenPermitido(GenEstatico gen) const;
 
     float xLogoVisible(GenEstatico gen) const;
     sf::Vector2f posicionOpcion(int indice) const;

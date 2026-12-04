@@ -33,7 +33,7 @@ namespace
         case GenEstatico::CANIBALISMO: return "C";
         case GenEstatico::VAMPIRISMO: return "V";
         case GenEstatico::TELETRANSPORTARSE: return "T";
-        case GenEstatico::INMORTAL: return "M";
+        case GenEstatico::INMORTAL: return "A";
         case GenEstatico::MITOSIS: return "D";
         case GenEstatico::NINGUNO: default: return "+";
         }
@@ -47,7 +47,7 @@ namespace
         case GenEstatico::CANIBALISMO: return "Canibalismo";
         case GenEstatico::VAMPIRISMO: return "Vampirismo";
         case GenEstatico::TELETRANSPORTARSE: return "Teletransporte";
-        case GenEstatico::INMORTAL: return "Inmortal";
+        case GenEstatico::INMORTAL: return "Ancestral";
         case GenEstatico::MITOSIS: return "Mitosis";
         case GenEstatico::NINGUNO: default: return "Ninguno";
         }
@@ -76,13 +76,20 @@ namespace
     }
 }
 
-PanelGenes::PanelGenes(GestorRecursos& recursos, MotorGrafico& motor)
+PanelGenes::PanelGenes(GestorRecursos& recursos, MotorGrafico& motor,
+                       std::function<bool(GenEstatico)> genPermitido)
     : selectorAbierto_(false),
       posicionMouseConocida_(false),
       posicionMouse_(0.0f, 0.0f),
       recursos_(recursos),
-      motor_(motor)
+      motor_(motor),
+      genPermitido_(std::move(genPermitido))
 {
+}
+
+bool PanelGenes::esGenPermitido(GenEstatico gen) const
+{
+    return !genPermitido_ || genPermitido_(gen);
 }
 
 float PanelGenes::xLogoVisible(GenEstatico gen) const
@@ -156,7 +163,8 @@ bool PanelGenes::procesarEvento(const sf::Event& evento)
     {
         for (std::size_t i = 0; i < GENES.size(); ++i)
         {
-            if (contieneLogo(x, y, posicionOpcion(static_cast<int>(i)), radioClic))
+            if (esGenPermitido(GENES[i]) &&
+                contieneLogo(x, y, posicionOpcion(static_cast<int>(i)), radioClic))
             {
                 motor_.agregarBichito(GENES[i]);
                 selectorAbierto_ = false;
@@ -233,13 +241,14 @@ void PanelGenes::dibujar(sf::RenderTarget& destino) const
 
     for (std::size_t i = 0; i < GENES.size(); ++i)
     {
+        const bool permitido = esGenPermitido(GENES[i]);
         const sf::Vector2f centro = posicionOpcion(static_cast<int>(i));
-        const bool hover = posicionMouseConocida_ &&
+        const bool hover = permitido && posicionMouseConocida_ &&
                            contieneLogo(posicionMouse_.x, posicionMouse_.y, centro, RADIO_LOGO + 2.0f);
-        dibujarLogo(destino, GENES[i], centro, 13.0f, hover);
+        dibujarLogo(destino, permitido ? GENES[i] : GenEstatico::NINGUNO, centro, 13.0f, hover);
 
-        sf::Text nombre = crearTexto(nombreGen(GENES[i]), recursos_.fuente(), 8,
-                                     sf::Color(220, 230, 242));
+        sf::Text nombre = crearTexto(permitido ? nombreGen(GENES[i]) : "Bloqueado", recursos_.fuente(), 8,
+                                     permitido ? sf::Color(220, 230, 242) : sf::Color(110, 120, 138));
         const sf::FloatRect limites = nombre.getLocalBounds();
         nombre.setPosition(centro.x - (limites.left + limites.width * 0.5f),
                            centro.y + 15.0f);

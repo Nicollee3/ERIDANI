@@ -10,7 +10,20 @@
 
 #include <SFML/Graphics.hpp>
 
-enum class EstadoApp { Menu, Simulacion, Opciones, Creditos, Salir };
+enum class EstadoApp
+{
+    Menu,
+    Simulacion,        // Modo Sandbox (libre)
+    CabinaNave,        // Modo Historia: vista de la nave en el espacio
+    MapaGalactico,     // Modo Historia: grafo de 8 planetas + Dijkstra
+    AlmacenAstronauta, // Modo Historia: mini-almacén de genes y migración
+    PlanetaHistoria,   // Modo Historia: simulación en el planeta actual
+    Transicion,        // Mini pantalla de carga/animación en pixel art
+    VictoriaHistoria,  // Regreso a casa completado
+    Opciones,
+    Creditos,
+    Salir
+};
 
 class Aplicacion;
 

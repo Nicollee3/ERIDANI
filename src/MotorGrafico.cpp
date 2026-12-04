@@ -1,4 +1,5 @@
 #include "MotorGrafico.h"
+#include "EstadoHistoria.h"
 #include "gui/Config.h"
 #include "gui/GestorRecursos.h"
 #include <algorithm>
@@ -71,13 +72,25 @@ namespace
     {
         switch (tipo)
         {
-        case TipoDesastre::Meteoritos:        return sf::Color(255, 115, 35); // naranja fuego
-        case TipoDesastre::LluviaAcida:       return sf::Color(125, 245, 75); // verde ácido
-        case TipoDesastre::TormentaSolar:     return sf::Color(255, 225, 65); // dorado solar
-        case TipoDesastre::ErupcionVolcanica: return sf::Color(255, 78, 35);  // lava volcánica
-        case TipoDesastre::Sobrepoblacion: return sf::Color(225, 50, 70);   // rojo parca
+        case TipoDesastre::Meteoritos:         return sf::Color(255, 115, 35);  // naranja fuego
+        case TipoDesastre::LluviaAcida:        return sf::Color(125, 245, 75);  // verde ácido
+        case TipoDesastre::TormentaSolar:      return sf::Color(255, 225, 65);  // dorado solar
+        case TipoDesastre::ErupcionVolcanica:  return sf::Color(255, 78, 35);   // lava volcánica
+        case TipoDesastre::TormentaMagnetica:  return sf::Color(115, 235, 255); // aurora cian
+        case TipoDesastre::PulsoGravitacional: return sf::Color(185, 110, 255); // púrpura gravitacional
+        case TipoDesastre::EclipseCosmico:     return sf::Color(165, 130, 255); // corona eclipse
+        case TipoDesastre::SismoTectonico:     return sf::Color(220, 155, 90);  // roca tectónica
+        case TipoDesastre::TsunamiAbisal:      return sf::Color(55, 215, 235);  // ola abisal
+        case TipoDesastre::TormentaArenaSolar: return sf::Color(245, 185, 75);  // arena solar
+        case TipoDesastre::LluviaMagma:        return sf::Color(255, 95, 45);   // magma incandescente
+        case TipoDesastre::VentiscaCriogenica: return sf::Color(165, 240, 255); // hielo criogénico
+        case TipoDesastre::CaidaAnillos:       return sf::Color(215, 165, 255); // cristal anillos
+        case TipoDesastre::PulsoSupernova:     return sf::Color(255, 230, 105); // supernova
+        case TipoDesastre::MicroSingularidad:  return sf::Color(240, 95, 255);  // singularidad
+        case TipoDesastre::LluviaCometas:      return sf::Color(115, 245, 255); // cometa celeste
+        case TipoDesastre::Sobrepoblacion:     return sf::Color(225, 50, 70);   // rojo parca
         case TipoDesastre::Ninguno:
-        default:                           return sf::Color::White;
+        default:                               return sf::Color::White;
         }
     }
 
@@ -85,13 +98,25 @@ namespace
     {
         switch (tipo)
         {
-        case TipoDesastre::Meteoritos:        return "LLUVIA DE METEORITOS";
-        case TipoDesastre::LluviaAcida:       return "LLUVIA ÁCIDA";
-        case TipoDesastre::TormentaSolar:     return "TORMENTA SOLAR";
-        case TipoDesastre::ErupcionVolcanica: return "ERUPCIÓN VOLCÁNICA";
-        case TipoDesastre::Sobrepoblacion: return "SOBREPOBLACIÓN";
+        case TipoDesastre::Meteoritos:         return "LLUVIA DE METEORITOS";
+        case TipoDesastre::LluviaAcida:        return "LLUVIA ÁCIDA";
+        case TipoDesastre::TormentaSolar:      return "TORMENTA SOLAR";
+        case TipoDesastre::ErupcionVolcanica:  return "ERUPCIÓN VOLCÁNICA";
+        case TipoDesastre::TormentaMagnetica:  return "TORMENTA MAGNÉTICA";
+        case TipoDesastre::PulsoGravitacional: return "PULSO GRAVITACIONAL";
+        case TipoDesastre::EclipseCosmico:     return "ECLIPSE CÓSMICO";
+        case TipoDesastre::SismoTectonico:     return "MEGA-TERREMOTO";
+        case TipoDesastre::TsunamiAbisal:      return "TSUNAMI ABISAL";
+        case TipoDesastre::TormentaArenaSolar: return "TORMENTA DE ARENA SOLAR";
+        case TipoDesastre::LluviaMagma:        return "LLUVIA DE MAGMA";
+        case TipoDesastre::VentiscaCriogenica: return "VENTISCA CRIOGÉNICA";
+        case TipoDesastre::CaidaAnillos:       return "CAÍDA DE ANILLOS";
+        case TipoDesastre::PulsoSupernova:     return "PULSO DE SUPERNOVA";
+        case TipoDesastre::MicroSingularidad:  return "MICRO-SINGULARIDAD";
+        case TipoDesastre::LluviaCometas:      return "LLUVIA DE COMETAS";
+        case TipoDesastre::Sobrepoblacion:     return "SOBREPOBLACIÓN";
         case TipoDesastre::Ninguno:
-        default:                           return "";
+        default:                               return "";
         }
     }
 }
@@ -117,7 +142,9 @@ MotorGrafico::MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _t
     prioridadComida(1),
     agentesCompetencia(5),
     bichitosIniciales(POBLACION_INICIAL_GENERAL),
-    idBichitoSeleccionado(-1)
+    idBichitoSeleccionado(-1),
+    genNativoPlaneta(GenHistoria::Ninguno),
+    temporizadorMutacionHistoria(0.0f)
 {
     mezclarBolsaComida();
     inicializarParticulasClima();
@@ -383,6 +410,178 @@ void MotorGrafico::agregarBichito(GenEstatico gen)
         : Genoma(120.0f, gen);
     Bichito b(idNuevo++, 40.0f, x, y, genoma);
     agregarBichitoAlFinal(b, gen != GenEstatico::NINGUNO);
+}
+
+void MotorGrafico::agregarBichitoHistoria(GenHistoria gen)
+{
+    static int idNuevoHist = 5000;
+    const int rangoX = std::max(1, static_cast<int>(tamanoMundo.x) - 80);
+    const int rangoY = std::max(1, static_cast<int>(tamanoMundo.y) - 80);
+    const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
+    const float y = 40.0f + static_cast<float>(std::rand() % rangoY);
+
+    const InfoGenHistoria info = infoDeGenHistoria(gen);
+    const Genoma genoma = (info.genReal == GenEstatico::NINGUNO)
+                              ? generarGenomaInicial()
+                              : Genoma(120.0f, info.genReal);
+    Bichito b(idNuevoHist++, 65.0f, x, y, genoma);
+    if (info.esPortadorFinal)
+        b.setPortador(true);
+    agregarBichitoAlFinal(b, info.genReal != GenEstatico::NINGUNO);
+}
+
+void MotorGrafico::cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
+                                         const std::vector<TipoDesastre>& desastresPlaneta,
+                                         GenHistoria genNativo)
+{
+    modoActual = ModoSimulacion::Normal;
+    pausado = false;
+    genNativoPlaneta = genNativo;
+    temporizadorMutacionHistoria = 0.0f;
+
+    vaciarComidas();
+    vaciarPoblacion();
+    mezclarBolsaComida();
+
+    motorDesastres.reiniciar();
+    motorDesastres.setDesastresPermitidos(desastresPlaneta);
+    alertaDesastre = ResultadoDesastre{};
+    tiempoAlertaDesastre = 0.0f;
+
+    const int rangoX = std::max(1, static_cast<int>(tamanoMundo.x) - 80);
+    const int rangoY = std::max(1, static_cast<int>(tamanoMundo.y) - 80);
+
+    int idSeq = 1;
+    for (const auto& bg : colonia)
+    {
+        const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
+        const float y = 40.0f + static_cast<float>(std::rand() % rangoY);
+        Bichito b(idSeq++, std::max(35.0f, bg.vida), x, y, bg.genoma);
+        b.setPortador(bg.esPortador);
+        agregarBichitoAlFinal(b, bg.genoma.genEstatico1 != GenEstatico::NINGUNO);
+    }
+
+    for (int i = 0; i < 24; ++i)
+    {
+        const float rx = 40.0f + static_cast<float>(std::rand() % rangoX);
+        const float ry = 40.0f + static_cast<float>(std::rand() % rangoY);
+        const int prio = (i % 4 == 0) ? 1 : (i % 2 == 0 ? 2 : 3);
+        const int pts = prio == 1 ? 50 : (prio == 2 ? 30 : 15);
+        agregarComida(rx, ry, prio, pts);
+    }
+}
+
+std::vector<BichitoGuardado> MotorGrafico::exportarColoniaHistoria() const
+{
+    std::vector<BichitoGuardado> salida;
+    salida.reserve(static_cast<std::size_t>(poblacion.longitud()));
+    for (int i = 0; i < poblacion.longitud(); ++i)
+    {
+        const Bichito b = poblacion.obtener(i);
+        if (!b.estaCondenado() && b.getVida() > 0.0f)
+            salida.push_back({b.getVida(), b.getGenetica(), b.esPortador()});
+    }
+    return salida;
+}
+
+std::vector<BichitoGuardado> MotorGrafico::extraerBichitosParaNave(int maximo)
+{
+    std::vector<BichitoGuardado> embarcados;
+    while (static_cast<int>(embarcados.size()) < maximo && poblacion.longitud() > 0)
+    {
+        const int idx = poblacion.longitud() - 1;
+        const Bichito b = poblacion.obtener(idx);
+        embarcados.push_back({std::max(45.0f, b.getVida()), b.getGenetica(), b.esPortador()});
+        eliminarBichitoEn(idx);
+    }
+    return embarcados;
+}
+
+float MotorGrafico::calcularTasaCombustiblePorSegundo() const
+{
+    float tasa = 0.0f;
+    for (int i = 0; i < poblacion.longitud(); ++i)
+    {
+        const Bichito b = poblacion.obtener(i);
+        if (!b.estaCondenado() && b.getVida() > 0.0f)
+        {
+            float mult = 1.0f;
+            if (b.esPortador())
+                mult = infoDeGenHistoria(GenHistoria::PortadorAstrofago).multCombustible;
+            else if (b.getGenetica().genEstatico1 != GenEstatico::NINGUNO)
+                mult = infoDeGenHistoria(desdeGenEstatico(b.getGenetica().genEstatico1)).multCombustible;
+            tasa += 0.16f * mult;
+        }
+    }
+    return tasa;
+}
+
+bool MotorGrafico::actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre)
+{
+    bool nuevoDescubierto = false;
+
+    for (int i = 0; i < poblacion.longitud(); ++i)
+    {
+        const Bichito& b = poblacion.obtenerRef(i);
+        if (b.esPortador() && historia.descubrirGen(GenHistoria::PortadorAstrofago))
+        {
+            genNuevoNombre = infoDeGenHistoria(GenHistoria::PortadorAstrofago).nombre;
+            nuevoDescubierto = true;
+        }
+        const Genoma gm = b.getGenetica();
+        if (gm.genEstatico1 != GenEstatico::NINGUNO)
+        {
+            const GenHistoria gh = desdeGenEstatico(gm.genEstatico1);
+            if (historia.descubrirGen(gh))
+            {
+                genNuevoNombre = infoDeGenHistoria(gh).nombre;
+                nuevoDescubierto = true;
+            }
+        }
+        if (gm.genEstatico2 != GenEstatico::NINGUNO)
+        {
+            const GenHistoria gh = desdeGenEstatico(gm.genEstatico2);
+            if (historia.descubrirGen(gh))
+            {
+                genNuevoNombre = infoDeGenHistoria(gh).nombre;
+                nuevoDescubierto = true;
+            }
+        }
+    }
+
+    if (!pausado && genNativoPlaneta != GenHistoria::Ninguno && poblacion.longitud() > 0)
+    {
+        temporizadorMutacionHistoria += dt * velocidadSim;
+        if (temporizadorMutacionHistoria >= 6.5f)
+        {
+            temporizadorMutacionHistoria = 0.0f;
+            const int idx = std::rand() % poblacion.longitud();
+            Bichito& b = poblacion.obtenerRef(idx);
+            if (!b.estaCondenado())
+            {
+                const InfoGenHistoria info = infoDeGenHistoria(genNativoPlaneta);
+                if (info.esPortadorFinal && !b.esPortador())
+                {
+                    b.setPortador(true);
+                    if (historia.descubrirGen(GenHistoria::PortadorAstrofago))
+                    {
+                        genNuevoNombre = info.nombre;
+                        nuevoDescubierto = true;
+                    }
+                }
+                else if (!info.esPortadorFinal && info.genReal != GenEstatico::NINGUNO && !b.tieneGen(info.genReal))
+                {
+                    if (b.agregarGenEstatico(info.genReal) && historia.descubrirGen(genNativoPlaneta))
+                    {
+                        genNuevoNombre = info.nombre;
+                        nuevoDescubierto = true;
+                    }
+                }
+            }
+        }
+    }
+
+    return nuevoDescubierto;
 }
 
 void MotorGrafico::quitarBichito()
@@ -794,11 +993,23 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
             destino.draw(destello);
         }
 
+        if (b.esPortador())
+        {
+            const float pulso = 1.0f + 0.14f * std::sin(tiempoVisual * 5.0f + static_cast<float>(b.getId()));
+            sf::CircleShape auraPort(22.0f * pulso, 12);
+            auraPort.setOrigin(auraPort.getRadius(), auraPort.getRadius());
+            auraPort.setPosition(b.getX(), b.getY());
+            auraPort.setFillColor(sf::Color(255, 225, 75, 75));
+            auraPort.setOutlineThickness(2.0f);
+            auraPort.setOutlineColor(sf::Color(255, 240, 120, 220));
+            destino.draw(auraPort);
+        }
+
         const sf::Texture& tex = recursos.textura("entidades/bichito", sf::Vector2u(16, 16),
         sf::Color::White, Forma::Circulo);
         sf::Sprite sprite(tex);
         sprite.setOrigin(tex.getSize().x / 2.0f, tex.getSize().y / 2.0f);
-        sprite.setColor(colorPorGenoma(b.getGenetica()));
+        sprite.setColor(b.esPortador() ? sf::Color(255, 225, 75) : colorPorGenoma(b.getGenetica()));
 
         float diametro = 20.0f;
 
@@ -918,6 +1129,42 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
         break;
     case TipoDesastre::ErupcionVolcanica:
         bajasStr = "LA ERUPCIÓN VOLCÁNICA HA ELIMINADO " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::TormentaMagnetica:
+        bajasStr = "LA TORMENTA MAGNÉTICA HA ELIMINADO " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::PulsoGravitacional:
+        bajasStr = "EL PULSO GRAVITACIONAL HA ELIMINADO " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::EclipseCosmico:
+        bajasStr = "EL ECLIPSE CÓSMICO CONGELÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::SismoTectonico:
+        bajasStr = "EL MEGA-TERREMOTO HA ELIMINADO " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::TsunamiAbisal:
+        bajasStr = "EL TSUNAMI ABISAL ARRASTRÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::TormentaArenaSolar:
+        bajasStr = "LA TORMENTA DE ARENA ELIMINÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::LluviaMagma:
+        bajasStr = "LA LLUVIA DE MAGMA CALCINÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::VentiscaCriogenica:
+        bajasStr = "LA VENTISCA CRIOGÉNICA CONGELÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::CaidaAnillos:
+        bajasStr = "LOS FRAGMENTOS DE ANILLOS ELIMINARON " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::PulsoSupernova:
+        bajasStr = "EL PULSO DE SUPERNOVA VAPORIZÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::MicroSingularidad:
+        bajasStr = "LA MICRO-SINGULARIDAD ABSORBIÓ A " + nStr + " BICHITOS";
+        break;
+    case TipoDesastre::LluviaCometas:
+        bajasStr = "LA LLUVIA DE COMETAS IMPACTÓ A " + nStr + " BICHITOS";
         break;
     case TipoDesastre::Sobrepoblacion:
     default:
@@ -1585,6 +1832,200 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         const float py = 148.0f + snap(std::sin(t * 3.5f) * 8.0f, 4.0f);
         const bool frameB = (static_cast<int>(t * 4.5f) % 2) == 1;
         dibujarMatriz(quads, px, py, 8.0f, frameB ? PARCA_B : PARCA_A, 16, 16, palParca);
+        destino.draw(quads);
+        return;
+    }
+
+    // --- Nuevos eventos espaciales por personalidad de planeta ---
+    if (alertaDesastre.tipo == TipoDesastre::EclipseCosmico)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(12, 8, 28, static_cast<sf::Uint8>(155.0f * fade)));
+        destino.draw(quads);
+
+        const float cx = tamanoMundo.x / 2.0f;
+        sf::CircleShape corona(64.0f, 24);
+        corona.setOrigin(64.0f, 64.0f);
+        corona.setPosition(cx, 152.0f);
+        corona.setFillColor(sf::Color(8, 6, 18, static_cast<sf::Uint8>(240.0f * fade)));
+        corona.setOutlineThickness(8.0f);
+        corona.setOutlineColor(sf::Color(255, 200, 95, static_cast<sf::Uint8>(215.0f * fade)));
+        destino.draw(corona);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::SismoTectonico)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(95, 58, 30, static_cast<sf::Uint8>(75.0f * fade)));
+        for (int g = 0; g < 6; ++g)
+        {
+            const float gx = 90.0f + g * 165.0f;
+            for (int seg = 0; seg < 14; ++seg)
+            {
+                const float x = snap(gx + std::sin(seg * 1.4f + g) * 24.0f + std::sin(t * 32.0f) * 6.0f, 4.0f);
+                const float y = static_cast<float>(seg) * 52.0f;
+                agregarQuad(quads, x, y, 10.0f, 48.0f, sf::Color(28, 18, 12, static_cast<sf::Uint8>(210.0f * fade)));
+                agregarQuad(quads, x + 4.0f, y, 4.0f, 48.0f, sf::Color(255, 145, 55, static_cast<sf::Uint8>(145.0f * fade)));
+            }
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::TsunamiAbisal)
+    {
+        const float frente = std::fmod(t * 520.0f, tamanoMundo.x + 260.0f) - 120.0f;
+        agregarQuad(quads, 0.0f, 0.0f, std::max(0.0f, frente), tamanoMundo.y,
+                    sf::Color(22, 125, 175, static_cast<sf::Uint8>(105.0f * fade)));
+        for (int y = 0; y < static_cast<int>(tamanoMundo.y); y += 24)
+        {
+            const float xEspuma = snap(frente + std::sin(y * 0.06f + t * 8.0f) * 18.0f, 4.0f);
+            agregarQuad(quads, xEspuma - 16.0f, static_cast<float>(y), 24.0f, 20.0f,
+                        sf::Color(185, 248, 255, static_cast<sf::Uint8>(215.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::TormentaArenaSolar)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(195, 125, 35, static_cast<sf::Uint8>(92.0f * fade)));
+        for (int i = 0; i < 42; ++i)
+        {
+            const float x = snap(std::fmod(t * (420.0f + (i % 5) * 80.0f) + i * 71.0f, tamanoMundo.x), 4.0f);
+            const float y = snap(static_cast<float>((i * 43) % static_cast<int>(tamanoMundo.y)), 4.0f);
+            agregarQuad(quads, x, y, 36.0f, 6.0f, sf::Color(255, 210, 105, static_cast<sf::Uint8>(175.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::LluviaMagma)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(165, 32, 16, static_cast<sf::Uint8>(92.0f * fade)));
+        for (int i = 0; i < 34; ++i)
+        {
+            const float x = snap(static_cast<float>((i * 97 + 20) % static_cast<int>(tamanoMundo.x)), 4.0f);
+            const float y = snap(std::fmod(t * (280.0f + (i % 4) * 65.0f) + i * 53.0f, tamanoMundo.y), 4.0f);
+            agregarQuad(quads, x, y, 8.0f, 16.0f, sf::Color(255, 95, 25, static_cast<sf::Uint8>(220.0f * fade)));
+            agregarQuad(quads, x + 2.0f, y + 6.0f, 4.0f, 8.0f, sf::Color(255, 225, 75, static_cast<sf::Uint8>(235.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::VentiscaCriogenica)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(95, 195, 240, static_cast<sf::Uint8>(90.0f * fade)));
+        for (int i = 0; i < 48; ++i)
+        {
+            const float x = snap(tamanoMundo.x - std::fmod(t * 460.0f + i * 67.0f, tamanoMundo.x + 40.0f), 4.0f);
+            const float y = snap(std::fmod(t * 210.0f + i * 41.0f, tamanoMundo.y), 4.0f);
+            agregarQuad(quads, x, y, 12.0f, 4.0f, sf::Color(225, 250, 255, static_cast<sf::Uint8>(220.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::TormentaMagnetica)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(28, 130, 185, static_cast<sf::Uint8>(75.0f * fade)));
+        for (int i = 0; i < 7; ++i)
+        {
+            const float rx = snap(std::fmod(i * 155.0f + t * 145.0f, tamanoMundo.x), 4.0f);
+            agregarQuad(quads, rx, 0.0f, 8.0f, tamanoMundo.y, sf::Color(125, 250, 255, static_cast<sf::Uint8>(145.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::CaidaAnillos)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(85, 42, 135, static_cast<sf::Uint8>(75.0f * fade)));
+        for (int i = 0; i < 28; ++i)
+        {
+            const float x = snap(std::fmod(i * 89.0f + t * 240.0f, tamanoMundo.x), 4.0f);
+            const float y = snap(std::fmod(i * 61.0f + t * 340.0f, tamanoMundo.y), 4.0f);
+            agregarQuad(quads, x, y, 12.0f, 12.0f, sf::Color(215, 165, 255, static_cast<sf::Uint8>(225.0f * fade)));
+            agregarQuad(quads, x + 4.0f, y + 4.0f, 4.0f, 4.0f, sf::Color(255, 245, 255, static_cast<sf::Uint8>(240.0f * fade)));
+        }
+        destino.draw(quads);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::PulsoGravitacional ||
+        alertaDesastre.tipo == TipoDesastre::PulsoSupernova)
+    {
+        const bool superN = (alertaDesastre.tipo == TipoDesastre::PulsoSupernova);
+        const float cx = tamanoMundo.x / 2.0f;
+        const float cy = tamanoMundo.y / 2.0f;
+        if (superN && t < 0.75f)
+        {
+            agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                        sf::Color(255, 245, 195, static_cast<sf::Uint8>(180.0f * (1.0f - t / 0.75f))));
+            destino.draw(quads);
+        }
+        for (int i = 0; i < 4; ++i)
+        {
+            const float r = std::fmod(t * 340.0f + i * 145.0f, 580.0f);
+            sf::CircleShape anillo(r, 24);
+            anillo.setOrigin(r, r);
+            anillo.setPosition(cx, cy);
+            anillo.setFillColor(sf::Color::Transparent);
+            anillo.setOutlineThickness(superN ? 8.0f : 6.0f);
+            anillo.setOutlineColor(superN ? sf::Color(255, 215, 75, static_cast<sf::Uint8>(195.0f * fade))
+                                          : sf::Color(190, 110, 255, static_cast<sf::Uint8>(175.0f * fade)));
+            destino.draw(anillo);
+        }
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::MicroSingularidad)
+    {
+        const float cx = tamanoMundo.x / 2.0f;
+        const float cy = 165.0f;
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(22, 8, 36, static_cast<sf::Uint8>(120.0f * fade)));
+        for (int i = 0; i < 24; ++i)
+        {
+            const float ang = t * 4.5f + i * 0.52f;
+            const float rad = 36.0f + std::fmod(180.0f - t * 90.0f + i * 19.0f, 180.0f);
+            agregarQuad(quads, snap(cx + std::cos(ang) * rad, 4.0f), snap(cy + std::sin(ang) * rad * 0.55f, 4.0f),
+                        6.0f, 6.0f, sf::Color(245, 125, 255, static_cast<sf::Uint8>(215.0f * fade)));
+        }
+        destino.draw(quads);
+
+        sf::CircleShape hoyo(42.0f, 20);
+        hoyo.setOrigin(42.0f, 42.0f);
+        hoyo.setPosition(cx, cy);
+        hoyo.setFillColor(sf::Color(6, 4, 14, static_cast<sf::Uint8>(248.0f * fade)));
+        hoyo.setOutlineThickness(6.0f);
+        hoyo.setOutlineColor(sf::Color(255, 170, 55, static_cast<sf::Uint8>(225.0f * fade)));
+        destino.draw(hoyo);
+        return;
+    }
+
+    if (alertaDesastre.tipo == TipoDesastre::LluviaCometas)
+    {
+        agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
+                    sf::Color(10, 26, 52, static_cast<sf::Uint8>(85.0f * fade)));
+        for (int i = 0; i < 16; ++i)
+        {
+            const float x = snap(tamanoMundo.x - std::fmod(t * 480.0f + i * 97.0f, tamanoMundo.x + 120.0f), 4.0f);
+            const float y = snap(std::fmod(t * 280.0f + i * 67.0f, tamanoMundo.y), 4.0f);
+            for (int c = 0; c < 6; ++c)
+            {
+                const sf::Uint8 aCola = static_cast<sf::Uint8>(std::max(0, 225 - c * 36) * fade);
+                agregarQuad(quads, x + c * 10.0f, y - c * 6.0f, 8.0f, 8.0f, sf::Color(115, 240, 255, aCola));
+            }
+            agregarQuad(quads, x, y, 10.0f, 10.0f, sf::Color(240, 252, 255, static_cast<sf::Uint8>(245.0f * fade)));
+        }
         destino.draw(quads);
         return;
     }

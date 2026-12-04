@@ -59,6 +59,11 @@ void MotorDesastres::setLimitesSobrepoblacion(int umbralMaximo, int objetivo)
     objetivoEquilibrio = objetivo;
 }
 
+void MotorDesastres::setDesastresPermitidos(const std::vector<TipoDesastre> &permitidos)
+{
+    desastresPermitidos = permitidos;
+}
+
 void MotorDesastres::reiniciar()
 {
     reaper.vaciar();
@@ -90,6 +95,30 @@ int MotorDesastres::impactoDe(TipoDesastre tipo)
         return BAJAS_TORMENTA_SOLAR;
     case TipoDesastre::ErupcionVolcanica:
         return BAJAS_ERUPCION_VOLCANICA;
+    case TipoDesastre::TormentaMagnetica:
+        return BAJAS_TORMENTA_MAGNETICA;
+    case TipoDesastre::PulsoGravitacional:
+        return BAJAS_PULSO_GRAVITACIONAL;
+    case TipoDesastre::EclipseCosmico:
+        return BAJAS_ECLIPSE_COSMICO;
+    case TipoDesastre::SismoTectonico:
+        return BAJAS_SISMO_TECTONICO;
+    case TipoDesastre::TsunamiAbisal:
+        return BAJAS_TSUNAMI_ABISAL;
+    case TipoDesastre::TormentaArenaSolar:
+        return BAJAS_TORMENTA_ARENA;
+    case TipoDesastre::LluviaMagma:
+        return BAJAS_LLUVIA_MAGMA;
+    case TipoDesastre::VentiscaCriogenica:
+        return BAJAS_VENTISCA_CRIO;
+    case TipoDesastre::CaidaAnillos:
+        return BAJAS_CAIDA_ANILLOS;
+    case TipoDesastre::PulsoSupernova:
+        return BAJAS_PULSO_SUPERNOVA;
+    case TipoDesastre::MicroSingularidad:
+        return BAJAS_MICRO_SINGULARIDAD;
+    case TipoDesastre::LluviaCometas:
+        return BAJAS_LLUVIA_COMETAS;
     case TipoDesastre::Sobrepoblacion:
     case TipoDesastre::Ninguno:
     default:
@@ -102,15 +131,39 @@ std::string MotorDesastres::nombreDe(TipoDesastre tipo)
     switch (tipo)
     {
     case TipoDesastre::Sobrepoblacion:
-        return "Sobrepoblacion";
+        return "Sobrepoblación";
     case TipoDesastre::Meteoritos:
         return "Meteoritos";
     case TipoDesastre::LluviaAcida:
-        return "Lluvia Acida";
+        return "Lluvia Ácida";
     case TipoDesastre::TormentaSolar:
         return "Tormenta Solar";
     case TipoDesastre::ErupcionVolcanica:
-        return "Erupcion Volcanica";
+        return "Erupción Volcánica";
+    case TipoDesastre::TormentaMagnetica:
+        return "Tormenta Magnética";
+    case TipoDesastre::PulsoGravitacional:
+        return "Pulso Gravitacional";
+    case TipoDesastre::EclipseCosmico:
+        return "Eclipse Cósmico";
+    case TipoDesastre::SismoTectonico:
+        return "Mega-Sismo";
+    case TipoDesastre::TsunamiAbisal:
+        return "Tsunami Abisal";
+    case TipoDesastre::TormentaArenaSolar:
+        return "Tormenta Arena";
+    case TipoDesastre::LluviaMagma:
+        return "Lluvia de Magma";
+    case TipoDesastre::VentiscaCriogenica:
+        return "Ventisca Crio";
+    case TipoDesastre::CaidaAnillos:
+        return "Caída de Anillos";
+    case TipoDesastre::PulsoSupernova:
+        return "Pulso Supernova";
+    case TipoDesastre::MicroSingularidad:
+        return "Micro-Singularidad";
+    case TipoDesastre::LluviaCometas:
+        return "Lluvia de Cometas";
     case TipoDesastre::Ninguno:
     default:
         return "Ninguno";
@@ -270,7 +323,16 @@ bool MotorDesastres::actualizar(float dt, ArregloDinamico<Bichito> &poblacion,
 
     if (debeOcurrirDesastreEspontaneo(dt))
     {
-        const TipoDesastre elegido = elegirDesastreAleatorio(poblacion.longitud());
+        TipoDesastre elegido = TipoDesastre::Ninguno;
+        if (!desastresPermitidos.empty())
+        {
+            const std::size_t idx = static_cast<std::size_t>(std::rand()) % desastresPermitidos.size();
+            elegido = desastresPermitidos[idx];
+        }
+        else
+        {
+            elegido = elegirDesastreAleatorio(poblacion.longitud());
+        }
         ejecutarDesastre(elegido, poblacion, eliminarPorId);
         return true;
     }

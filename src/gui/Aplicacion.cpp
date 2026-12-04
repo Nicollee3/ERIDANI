@@ -1,9 +1,15 @@
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"
+#include "gui/PantallaAlmacen.h"
+#include "gui/PantallaCabina.h"
 #include "gui/PantallaCreditos.h"
+#include "gui/PantallaMapa.h"
 #include "gui/PantallaMenu.h"
 #include "gui/PantallaOpciones.h"
+#include "gui/PantallaPlanetaHistoria.h"
 #include "gui/PantallaSimulacion.h"
+#include "gui/PantallaTransicion.h"
+#include "gui/PantallaVictoria.h"
 #include <algorithm>
 
 Aplicacion::Aplicacion()
@@ -24,15 +30,27 @@ void Aplicacion::irA(EstadoApp nuevo)
     pendiente_ = nuevo;
 }
 
+void Aplicacion::irConTransicion(const DatosTransicion& datos)
+{
+    historia_.configurarTransicion(datos);
+    pendiente_ = EstadoApp::Transicion;
+}
+
 void Aplicacion::crearPantalla(EstadoApp estado)
 {
     switch (estado)
     {
-    case EstadoApp::Menu:       actual_ = std::make_unique<PantallaMenu>(*this); break;
-    case EstadoApp::Simulacion: actual_ = std::make_unique<PantallaSimulacion>(*this); break;
-    case EstadoApp::Opciones:   actual_ = std::make_unique<PantallaOpciones>(*this); break;
-    case EstadoApp::Creditos:   actual_ = std::make_unique<PantallaCreditos>(*this); break;
-    case EstadoApp::Salir:      return;
+    case EstadoApp::Menu:              actual_ = std::make_unique<PantallaMenu>(*this); break;
+    case EstadoApp::Simulacion:        actual_ = std::make_unique<PantallaSimulacion>(*this); break;
+    case EstadoApp::CabinaNave:        actual_ = std::make_unique<PantallaCabina>(*this); break;
+    case EstadoApp::MapaGalactico:     actual_ = std::make_unique<PantallaMapa>(*this); break;
+    case EstadoApp::AlmacenAstronauta: actual_ = std::make_unique<PantallaAlmacen>(*this); break;
+    case EstadoApp::PlanetaHistoria:   actual_ = std::make_unique<PantallaPlanetaHistoria>(*this); break;
+    case EstadoApp::Transicion:        actual_ = std::make_unique<PantallaTransicion>(*this); break;
+    case EstadoApp::VictoriaHistoria:  actual_ = std::make_unique<PantallaVictoria>(*this); break;
+    case EstadoApp::Opciones:          actual_ = std::make_unique<PantallaOpciones>(*this); break;
+    case EstadoApp::Creditos:          actual_ = std::make_unique<PantallaCreditos>(*this); break;
+    case EstadoApp::Salir:             return;
     }
     estado_ = estado;
 

@@ -55,21 +55,28 @@ PantallaMenu::PantallaMenu(Aplicacion& app)
     ayuda_.setColor(sf::Color(165, 185, 205));
 
     const float cx = Config::ANCHO_VENTANA / 2.0f;
-    const float y0 = 312.0f;
-    const float paso = 78.0f;
-    const sf::Vector2u tamBoton(84, 15); // 336x60 px
+    const float y0 = 282.0f;
+    const float paso = 68.0f;
+    const sf::Vector2u tamBoton(84, 14); // 336x56 px
 
-    botones_.push_back(std::make_unique<Boton>(app.recursos(), "Iniciar simulación",
-        sf::Vector2f(cx, y0), [this] { app_.irA(EstadoApp::Simulacion); },
+    botones_.push_back(std::make_unique<Boton>(app.recursos(), "Modo Historia",
+        sf::Vector2f(cx, y0), [this] { app_.irA(EstadoApp::CabinaNave); },
         "ui/boton_menu_principal", tamBoton));
+    botones_.back()->setColorTinte(sf::Color(115, 240, 210));
+
+    botones_.push_back(std::make_unique<Boton>(app.recursos(), "Modo Sandbox",
+        sf::Vector2f(cx, y0 + paso), [this] { app_.irA(EstadoApp::Simulacion); },
+        "ui/boton_menu_principal", tamBoton));
+    botones_.back()->setColorTinte(sf::Color(150, 205, 255));
+
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Opciones",
-        sf::Vector2f(cx, y0 + paso), [this] { app_.irA(EstadoApp::Opciones); },
+        sf::Vector2f(cx, y0 + 2 * paso), [this] { app_.irA(EstadoApp::Opciones); },
         "ui/boton_menu_principal", tamBoton));
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Créditos",
-        sf::Vector2f(cx, y0 + 2 * paso), [this] { app_.irA(EstadoApp::Creditos); },
+        sf::Vector2f(cx, y0 + 3 * paso), [this] { app_.irA(EstadoApp::Creditos); },
         "ui/boton_menu_principal", tamBoton));
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Salir",
-        sf::Vector2f(cx, y0 + 3 * paso), [this] { app_.irA(EstadoApp::Salir); },
+        sf::Vector2f(cx, y0 + 4 * paso), [this] { app_.irA(EstadoApp::Salir); },
         "ui/boton_menu_principal", tamBoton));
 
     inicializarFondoAnimado();
