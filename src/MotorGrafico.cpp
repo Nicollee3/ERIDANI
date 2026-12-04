@@ -7,7 +7,9 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 namespace
@@ -19,7 +21,6 @@ namespace
         return s;
     }
 
-    // Colores de reemplazo (solo se ven mientras no existan tus PNG).
     sf::Color colorFondoEstacion(const std::string& estacion)
     {
         if (estacion == "primavera") return sf::Color(34, 60, 40);
@@ -31,12 +32,11 @@ namespace
 
     sf::Color colorComida(int prioridad)
     {
-        if (prioridad == 1) return sf::Color(255, 215, 0);  // dorada
-        if (prioridad == 2) return sf::Color(90, 200, 90);  // verde
-        return sf::Color(150, 110, 70);                     // cafe
+        if (prioridad == 1) return sf::Color(255, 215, 0);
+        if (prioridad == 2) return sf::Color(90, 200, 90);
+        return sf::Color(150, 110, 70);
     }
 
-    // Generación y colores por gen
     Genoma generarGenomaInicial()
     {
         return Genoma(120.0f);
@@ -49,11 +49,11 @@ namespace
         };
 
         if (tiene(GenEstatico::CANIBALISMO)) return sf::Color(32, 110, 165);
-        return sf::Color(70, 190, 255); // Azul celeste: Bichito estándar
+        return sf::Color(70, 190, 255);
     }
 
     constexpr int POBLACION_INICIAL_GENERAL = 10;
-    constexpr float ANIOS_POR_SEGUNDO = 1.0f; // Un año de edad por segundo de simulación
+    constexpr float ANIOS_POR_SEGUNDO = 1.0f;
     constexpr float PROBABILIDAD_MUTACION_GEN_ESTATICO = 0.05f;
     constexpr std::array<GenEstatico, 6> GENES_ESTATICOS = {
         GenEstatico::INMUNIDAD,
@@ -69,27 +69,34 @@ namespace
         return sf::String::fromUtf8(texto.begin(), texto.end());
     }
 
+    std::string fmtMult(float v)
+    {
+        std::ostringstream oss;
+        oss << "x" << std::fixed << std::setprecision(1) << v;
+        return oss.str();
+    }
+
     sf::Color colorDesastre(TipoDesastre tipo)
     {
         switch (tipo)
         {
-        case TipoDesastre::Meteoritos:         return sf::Color(255, 115, 35);  // naranja fuego
-        case TipoDesastre::LluviaAcida:        return sf::Color(125, 245, 75);  // verde ácido
-        case TipoDesastre::TormentaSolar:      return sf::Color(255, 225, 65);  // dorado solar
-        case TipoDesastre::ErupcionVolcanica:  return sf::Color(255, 78, 35);   // lava volcánica
-        case TipoDesastre::TormentaMagnetica:  return sf::Color(115, 235, 255); // aurora cian
-        case TipoDesastre::PulsoGravitacional: return sf::Color(185, 110, 255); // púrpura gravitacional
-        case TipoDesastre::EclipseCosmico:     return sf::Color(165, 130, 255); // corona eclipse
-        case TipoDesastre::SismoTectonico:     return sf::Color(220, 155, 90);  // roca tectónica
-        case TipoDesastre::TsunamiAbisal:      return sf::Color(55, 215, 235);  // ola abisal
-        case TipoDesastre::TormentaArenaSolar: return sf::Color(245, 185, 75);  // arena solar
-        case TipoDesastre::LluviaMagma:        return sf::Color(255, 95, 45);   // magma incandescente
-        case TipoDesastre::VentiscaCriogenica: return sf::Color(165, 240, 255); // hielo criogénico
-        case TipoDesastre::CaidaAnillos:       return sf::Color(215, 165, 255); // cristal anillos
-        case TipoDesastre::PulsoSupernova:     return sf::Color(255, 230, 105); // supernova
-        case TipoDesastre::MicroSingularidad:  return sf::Color(240, 95, 255);  // singularidad
-        case TipoDesastre::LluviaCometas:      return sf::Color(115, 245, 255); // cometa celeste
-        case TipoDesastre::Sobrepoblacion:     return sf::Color(225, 50, 70);   // rojo parca
+        case TipoDesastre::Meteoritos:         return sf::Color(255, 115, 35);
+        case TipoDesastre::LluviaAcida:        return sf::Color(125, 245, 75);
+        case TipoDesastre::TormentaSolar:      return sf::Color(255, 225, 65);
+        case TipoDesastre::ErupcionVolcanica:  return sf::Color(255, 78, 35);
+        case TipoDesastre::TormentaMagnetica:  return sf::Color(115, 235, 255);
+        case TipoDesastre::PulsoGravitacional: return sf::Color(185, 110, 255);
+        case TipoDesastre::EclipseCosmico:     return sf::Color(165, 130, 255);
+        case TipoDesastre::SismoTectonico:     return sf::Color(220, 155, 90);
+        case TipoDesastre::TsunamiAbisal:      return sf::Color(55, 215, 235);
+        case TipoDesastre::TormentaArenaSolar: return sf::Color(245, 185, 75);
+        case TipoDesastre::LluviaMagma:        return sf::Color(255, 95, 45);
+        case TipoDesastre::VentiscaCriogenica: return sf::Color(165, 240, 255);
+        case TipoDesastre::CaidaAnillos:       return sf::Color(215, 165, 255);
+        case TipoDesastre::PulsoSupernova:     return sf::Color(255, 230, 105);
+        case TipoDesastre::MicroSingularidad:  return sf::Color(240, 95, 255);
+        case TipoDesastre::LluviaCometas:      return sf::Color(115, 245, 255);
+        case TipoDesastre::Sobrepoblacion:     return sf::Color(225, 50, 70);
         case TipoDesastre::Ninguno:
         default:                               return sf::Color::White;
         }
@@ -131,13 +138,19 @@ MotorGrafico::MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _t
     bolsaComida{{1, 2, 2, 3, 3, 3, 3, 3, 3, 3}},
     indiceBolsaComida(0),
     tiempoCambioEstacion(10.0f),
+    duracionEstacionBase(10.0f),
     temporizadorEstacion(0.0f),
+    modoActual(ModoSimulacion::Normal),
     temporizadorComida(0.0f),
     intervaloComida(2.0f),
     tiempoAlertaDesastre(0.0f),
     duracionAlertaDesastre(4.2f),
     tiempoVisual(0.0f),
-    modoActual(ModoSimulacion::Normal),
+    climaActual(ClimaPlaneta::porDefecto()),
+    climaPlanetaActivo(false),
+    nombrePlanetaActual(""),
+    tiempoBannerEntrada(0.0f),
+    duracionBannerEntrada(3.6f),
     pausado(true),
     velocidadSim(1.0f),
     prioridadComida(1),
@@ -436,16 +449,36 @@ void MotorGrafico::agregarBichitoHistoria(GenHistoria gen)
 
 void MotorGrafico::cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
                                          const std::vector<TipoDesastre>& desastresPlaneta,
-                                         GenHistoria genNativo)
+                                         GenHistoria genNativo,
+                                         const ClimaPlaneta& clima,
+                                         const std::string& nombrePlaneta)
 {
     modoActual = ModoSimulacion::Normal;
     pausado = false;
     genNativoPlaneta = genNativo;
     temporizadorMutacionHistoria = 0.0f;
 
+    // Configurar el perfil climático propio de este planeta y cargar su ciclo en la ColaCircular
+    climaActual = clima;
+    climaPlanetaActivo = true;
+    nombrePlanetaActual = nombrePlaneta;
+    tiempoCambioEstacion = std::max(4.0f, clima.duracionEstacion);
+    temporizadorEstacion = 0.0f;
+    tiempoBannerEntrada = duracionBannerEntrada;
+
+    static const char* nombresEst[4] = {"Primavera", "Verano", "Otono", "Invierno"};
+    Estacion cicloPlaneta[4];
+    for (int i = 0; i < 4; ++i)
+    {
+        const int desgasteEntero = std::max(1, static_cast<int>(std::round(clima.multDesgaste[i] * 2.0f)));
+        cicloPlaneta[i] = {nombresEst[i], clima.multComida[i], desgasteEntero};
+    }
+    estaciones.configurar_estaciones(cicloPlaneta);
+
     vaciarComidas();
     vaciarPoblacion();
     mezclarBolsaComida();
+    inicializarParticulasClima();
 
     motorDesastres.reiniciar();
     motorDesastres.setDesastresPermitidos(desastresPlaneta);
@@ -465,14 +498,18 @@ void MotorGrafico::cargarColoniaHistoria(const std::vector<BichitoGuardado>& col
         agregarBichitoAlFinal(b, bg.genoma.genEstatico1 != GenEstatico::NINGUNO);
     }
 
-    for (int i = 0; i < 24; ++i)
+    // Comida inicial ya distribuida con el patrón espacial del planeta (se nota desde el segundo 0)
+    const int comidaInicial = std::clamp(clima.maxComidaActiva / 3, 12, 30);
+    for (int i = 0; i < comidaInicial; ++i)
     {
-        const float rx = 40.0f + static_cast<float>(std::rand() % rangoX);
-        const float ry = 40.0f + static_cast<float>(std::rand() % rangoY);
-        const int prio = (i % 4 == 0) ? 1 : (i % 2 == 0 ? 2 : 3);
+        const int prio = obtenerRarezaSiguiente();
         const int pts = prio == 1 ? 50 : (prio == 2 ? 30 : 15);
-        agregarComida(rx, ry, prio, pts);
+        const sf::Vector2f pos = generarPosicionComida(0);
+        agregarComida(pos.x, pos.y, prio, pts);
     }
+
+    intervaloComida = calcularIntervaloComida(estaciones.obtener_actual().nombre);
+    temporizadorComida = 0.0f;
 }
 
 std::vector<BichitoGuardado> MotorGrafico::exportarColoniaHistoria() const
@@ -598,6 +635,14 @@ void MotorGrafico::cargarSimulacionGeneral()
 {
     modoActual = ModoSimulacion::Normal;
     pausado = true;
+    climaPlanetaActivo = false;
+    climaActual = ClimaPlaneta::porDefecto();
+    nombrePlanetaActual.clear();
+    tiempoBannerEntrada = 0.0f;
+    tiempoCambioEstacion = duracionEstacionBase;
+    temporizadorEstacion = 0.0f;
+    estaciones.restaurar_defecto();
+
     vaciarComidas();
     vaciarPoblacion();
     mezclarBolsaComida();
@@ -609,8 +654,7 @@ void MotorGrafico::cargarSimulacionGeneral()
         const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
         const float y = 40.0f + static_cast<float>(std::rand() % rangoY);
         const float vidaInicial = 40.0f + static_cast<float>(std::rand() % 56);
-        
-        // Todos los fundadores nacen sin genes estáticos.
+
         Bichito b(i + 1, vidaInicial, x, y, generarGenomaInicial());
         agregarBichitoAlFinal(b);
     }
@@ -739,9 +783,9 @@ void MotorGrafico::actualizar(float dt)
     tiempoVisual += dt;
     actualizarEfectosClima(dt);
     if (tiempoAlertaDesastre > 0.0f)
-    {
         tiempoAlertaDesastre = std::max(0.0f, tiempoAlertaDesastre - dt);
-    }
+    if (tiempoBannerEntrada > 0.0f)
+        tiempoBannerEntrada = std::max(0.0f, tiempoBannerEntrada - dt);
 
     if (pausado) return;
     actualizarFisica(dt * velocidadSim);
@@ -755,9 +799,11 @@ void MotorGrafico::actualizarFisica(float dt)
     if (temporizadorEstacion >= tiempoCambioEstacion) {
         estaciones.siguiente_estación();
         temporizadorEstacion = 0.0f;
+        intervaloComida = calcularIntervaloComida(estaciones.obtener_actual().nombre);
     }
 
     Estacion estacionActual = estaciones.obtener_actual();
+    const int idxEst = estaciones.obtener_indice_actual();
 
     if (modoActual == ModoSimulacion::EscenarioCompetencia) {
         procesarEscenarioCompetencia(dt);
@@ -767,10 +813,14 @@ void MotorGrafico::actualizarFisica(float dt)
         procesarSimulacionGeneral(dt);
     }
 
+    const float desgastePorSeg = climaPlanetaActivo
+                                     ? (1.65f * climaActual.multDesgaste[static_cast<std::size_t>(idxEst)])
+                                     : (estacionActual.desgasteVida * 1.15f);
+
     for (int i = 0; i < poblacion.longitud(); ++i) {
         Bichito& b = poblacion.obtenerRef(i);
         b.envejecer(dt * ANIOS_POR_SEGUNDO);
-        b.cambiarVida(-(estacionActual.desgasteVida * 1.15f * dt));
+        b.cambiarVida(-(desgastePorSeg * dt));
 
         if (b.getCooldownReproduccion() > 0.0f) {
             b.setCooldownReproduccion(b.getCooldownReproduccion() - dt);
@@ -833,13 +883,9 @@ void MotorGrafico::procesarEscenarioReproduccion(float dt)
     for (int i = 0; i < poblacion.longitud(); ++i) {
         Bichito& b = poblacion.obtenerRef(i);
         if (b.estaCondenado())
-        {
             b.actualizarSoloPaseo(dt);
-        }
         else
-        {
             b.moverHaciaObjetivo(dt);
-        }
     }
 
     if (poblacion.longitud() >= 2 &&
@@ -884,31 +930,116 @@ void MotorGrafico::procesarEscenarioReproduccion(float dt)
     }
 }
 
+sf::Vector2f MotorGrafico::generarPosicionComida(int idxEstacion) const
+{
+    auto rand01 = []() {
+        return static_cast<float>(std::rand()) / static_cast<float>(RAND_MAX);
+    };
+
+    const float margen = 34.0f;
+    const float w = tamanoMundo.x;
+    const float h = tamanoMundo.y;
+    const float cx = w * 0.5f;
+    const float cy = h * 0.5f;
+
+    if (!climaPlanetaActivo)
+    {
+        return sf::Vector2f(margen + rand01() * (w - 2.0f * margen),
+                            margen + rand01() * (h - 2.0f * margen));
+    }
+
+    switch (climaActual.patronComida)
+    {
+    case PatronComida::OasisCentral:
+    {
+        const float radioMax = std::min(w, h) * 0.30f;
+        const float ang = rand01() * 6.283185f;
+        const float r = std::sqrt(rand01()) * radioMax;
+        return sf::Vector2f(std::clamp(cx + std::cos(ang) * r, margen, w - margen),
+                            std::clamp(cy + std::sin(ang) * r, margen, h - margen));
+    }
+    case PatronComida::BordesSeguros:
+    {
+        const float radioNucleo = std::min(w, h) * 0.27f;
+        for (int intento = 0; intento < 18; ++intento)
+        {
+            const float px = margen + rand01() * (w - 2.0f * margen);
+            const float py = margen + rand01() * (h - 2.0f * margen);
+            const float dx = px - cx;
+            const float dy = py - cy;
+            if (dx * dx + dy * dy >= radioNucleo * radioNucleo)
+                return sf::Vector2f(px, py);
+        }
+        return sf::Vector2f(margen + 20.0f, margen + rand01() * (h - 2.0f * margen));
+    }
+    case PatronComida::Mareas:
+    {
+        const bool mareaOeste = (idxEstacion == 0 || idxEstacion == 1);
+        const float minX = mareaOeste ? margen : (w * 0.52f);
+        const float maxX = mareaOeste ? (w * 0.48f) : (w - margen);
+        return sf::Vector2f(minX + rand01() * std::max(10.0f, maxX - minX),
+                            margen + rand01() * (h - 2.0f * margen));
+    }
+    case PatronComida::AnilloOrbital:
+    {
+        const float rMin = std::min(w, h) * 0.23f;
+        const float rMax = std::min(w, h) * 0.40f;
+        const float ang = rand01() * 6.283185f;
+        const float r = rMin + rand01() * (rMax - rMin);
+        return sf::Vector2f(std::clamp(cx + std::cos(ang) * r, margen, w - margen),
+                            std::clamp(cy + std::sin(ang) * r, margen, h - margen));
+    }
+    case PatronComida::Racimos:
+    case PatronComida::Pulsos:
+    case PatronComida::Uniforme:
+    default:
+        return sf::Vector2f(margen + rand01() * (w - 2.0f * margen),
+                            margen + rand01() * (h - 2.0f * margen));
+    }
+}
+
+void MotorGrafico::generarComidaSegunClima(int idxEstacion)
+{
+    const int maxComida = climaPlanetaActivo ? climaActual.maxComidaActiva : 80;
+    if (comidasActivas.longitud() >= maxComida)
+        return;
+
+    int cantidad = 1;
+    if (climaPlanetaActivo)
+    {
+        if (climaActual.patronComida == PatronComida::Racimos)
+            cantidad = 2 + (std::rand() % 2); // 2 o 3 frutas juntas
+        else if (climaActual.patronComida == PatronComida::Pulsos && idxEstacion <= 1)
+            cantidad = 2; // Ráfagas dobles en estaciones fértiles
+    }
+
+    const sf::Vector2f centro = generarPosicionComida(idxEstacion);
+    const float margen = 30.0f;
+
+    for (int k = 0; k < cantidad && comidasActivas.longitud() < maxComida; ++k)
+    {
+        const int prioridad = obtenerRarezaSiguiente();
+        const int puntosVida = prioridad == 1 ? 50 : (prioridad == 2 ? 30 : 15);
+        float px = centro.x;
+        float py = centro.y;
+        if (k > 0)
+        {
+            const float ang = static_cast<float>(std::rand() % 360) * 0.017453f;
+            const float dist = 22.0f + static_cast<float>(std::rand() % 34);
+            px = std::clamp(centro.x + std::cos(ang) * dist, margen, tamanoMundo.x - margen);
+            py = std::clamp(centro.y + std::sin(ang) * dist, margen, tamanoMundo.y - margen);
+        }
+        agregarComida(px, py, prioridad, puntosVida);
+    }
+}
+
 void MotorGrafico::procesarSimulacionGeneral(float dt)
 {
     temporizadorComida += dt;
 
-    constexpr int MAX_COMIDA_ACTIVA = 80;
     if (temporizadorComida >= intervaloComida)
     {
-        float margen = 30.0f;
-        float minX = margen;
-        float maxX = Config::ANCHO_MUNDO - margen;
-        float minY = margen;
-        float maxY = Config::ALTO_MUNDO - margen;
-
-        float rangoX = maxX - minX;
-        float rangoY = maxY - minY;
-
-        if (comidasActivas.longitud() < MAX_COMIDA_ACTIVA)
-        {
-            const int prioridad = obtenerRarezaSiguiente();
-            const int puntosVida = prioridad == 1 ? 50 : (prioridad == 2 ? 30 : 15);
-            float rx = minX + (static_cast<float>(rand()) / RAND_MAX) * rangoX;
-            float ry = minY + (static_cast<float>(rand()) / RAND_MAX) * rangoY;
-            agregarComida(rx, ry, prioridad, puntosVida);
-        }
-
+        generarComidaSegunClima(estaciones.obtener_indice_actual());
         intervaloComida = calcularIntervaloComida(estaciones.obtener_actual().nombre);
         temporizadorComida = 0.0f;
     }
@@ -939,7 +1070,7 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
         registrarEnColaVejez(bichito);
         registrarEnArbolGenealogico(bichito);
     }
-    
+
     for (int i = comidasActivas.longitud() - 1; i >= 0; --i) {
         Comida& c = comidasActivas.obtenerRef(i);
         if (!c.isActiva())
@@ -962,6 +1093,10 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
     recursos.dibujarFondo(destino, "fondos/fondo_" + estacion, sf::Vector2u(250, 180),
     colorFondoEstacion(estacion), sf::Vector2f(0.0f, 0.0f), tamanoMundo);
 
+    // Capa atmosférica del planeta (guías geométricas + tinte sobrio debajo de las entidades)
+    if (climaPlanetaActivo)
+        dibujarAtmosferaPlaneta(destino);
+
     dibujarGrafoComida(destino);
 
     for (int i = 0; i < comidasActivas.longitud(); ++i) {
@@ -978,7 +1113,6 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
         destino.draw(sprite);
     }
 
-    // Bichitos coloreados dinámicamente según su genética
     for (int i = 0; i < poblacion.longitud(); ++i) {
         const Bichito& b = poblacion.obtenerRef(i);
 
@@ -1022,13 +1156,11 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
         sprite.setColor(b.esPortador() ? sf::Color(255, 225, 75) : colorPorGenoma(b.getGenetica()));
 
         float diametro = 20.0f;
-
         if (Config::BICHITO_CRECE)
             diametro = 2.0f * (10.0f + b.getVida() / 10.0f);
 
         float escala = diametro / static_cast<float>(tex.getSize().x);
         sprite.setScale(escala, escala);
-
         sprite.setPosition(std::round(b.getX()), std::round(b.getY()));
         destino.draw(sprite);
 
@@ -1045,9 +1177,21 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
         }
     }
 
-    dibujarEfectosEstacion(destino, estacion);
+    if (climaPlanetaActivo && climaActual.efecto != EfectoAtmosferico::EstacionalClasico)
+        dibujarParticulasPlaneta(destino, estacion);
+    else
+        dibujarEfectosEstacion(destino, estacion);
+
     dibujarAnimacionDesastre(destino);
+
+    if (climaPlanetaActivo)
+    {
+        dibujarHudClima(destino, recursos);
+        dibujarBannerEntradaPlaneta(destino, recursos);
+    }
+
     dibujarAlertaDesastre(destino, recursos);
+
     int indiceSeleccionado = -1;
     if (indicesBichitos.buscar(idBichitoSeleccionado, indiceSeleccionado))
         panelGenetica.actualizarSeleccion(poblacion.obtenerRef(indiceSeleccionado));
@@ -1069,9 +1213,7 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
 
     float factorAlpha = 1.0f;
     if (tiempoAlertaDesastre < 1.0f)
-    {
         factorAlpha = std::max(0.0f, tiempoAlertaDesastre);
-    }
 
     const sf::Color acento = colorDesastre(alertaDesastre.tipo);
 
@@ -1128,59 +1270,26 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
     std::string bajasStr;
     switch (alertaDesastre.tipo)
     {
-    case TipoDesastre::Meteoritos:
-        bajasStr = "LOS METEORITOS HAN ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::LluviaAcida:
-        bajasStr = "LA LLUVIA ÁCIDA HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::TormentaSolar:
-        bajasStr = "LA TORMENTA SOLAR HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::ErupcionVolcanica:
-        bajasStr = "LA ERUPCIÓN VOLCÁNICA HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::TormentaMagnetica:
-        bajasStr = "LA TORMENTA MAGNÉTICA HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::PulsoGravitacional:
-        bajasStr = "EL PULSO GRAVITACIONAL HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::EclipseCosmico:
-        bajasStr = "EL ECLIPSE CÓSMICO CONGELÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::SismoTectonico:
-        bajasStr = "EL MEGA-TERREMOTO HA ELIMINADO " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::TsunamiAbisal:
-        bajasStr = "EL TSUNAMI ABISAL ARRASTRÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::TormentaArenaSolar:
-        bajasStr = "LA TORMENTA DE ARENA ELIMINÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::LluviaMagma:
-        bajasStr = "LA LLUVIA DE MAGMA CALCINÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::VentiscaCriogenica:
-        bajasStr = "LA VENTISCA CRIOGÉNICA CONGELÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::CaidaAnillos:
-        bajasStr = "LOS FRAGMENTOS DE ANILLOS ELIMINARON " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::PulsoSupernova:
-        bajasStr = "EL PULSO DE SUPERNOVA VAPORIZÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::MicroSingularidad:
-        bajasStr = "LA MICRO-SINGULARIDAD ABSORBIÓ A " + nStr + " BICHITOS";
-        break;
-    case TipoDesastre::LluviaCometas:
-        bajasStr = "LA LLUVIA DE COMETAS IMPACTÓ A " + nStr + " BICHITOS";
-        break;
+    case TipoDesastre::Meteoritos:         bajasStr = "LOS METEORITOS HAN ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::LluviaAcida:        bajasStr = "LA LLUVIA ÁCIDA HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::TormentaSolar:      bajasStr = "LA TORMENTA SOLAR HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::ErupcionVolcanica:  bajasStr = "LA ERUPCIÓN VOLCÁNICA HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::TormentaMagnetica:  bajasStr = "LA TORMENTA MAGNÉTICA HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::PulsoGravitacional: bajasStr = "EL PULSO GRAVITACIONAL HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::EclipseCosmico:     bajasStr = "EL ECLIPSE CÓSMICO CONGELÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::SismoTectonico:     bajasStr = "EL MEGA-TERREMOTO HA ELIMINADO " + nStr + " BICHITOS"; break;
+    case TipoDesastre::TsunamiAbisal:      bajasStr = "EL TSUNAMI ABISAL ARRASTRÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::TormentaArenaSolar: bajasStr = "LA TORMENTA DE ARENA ELIMINÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::LluviaMagma:        bajasStr = "LA LLUVIA DE MAGMA CALCINÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::VentiscaCriogenica: bajasStr = "LA VENTISCA CRIOGÉNICA CONGELÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::CaidaAnillos:       bajasStr = "LOS FRAGMENTOS DE ANILLOS ELIMINARON " + nStr + " BICHITOS"; break;
+    case TipoDesastre::PulsoSupernova:     bajasStr = "EL PULSO DE SUPERNOVA VAPORIZÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::MicroSingularidad:  bajasStr = "LA MICRO-SINGULARIDAD ABSORBIÓ A " + nStr + " BICHITOS"; break;
+    case TipoDesastre::LluviaCometas:      bajasStr = "LA LLUVIA DE COMETAS IMPACTÓ A " + nStr + " BICHITOS"; break;
     case TipoDesastre::Sobrepoblacion:
-    default:
-        bajasStr = "LA PARCA ELIMINÓ " + nStr + " BICHITOS";
-        break;
+    default:                               bajasStr = "LA PARCA ELIMINÓ " + nStr + " BICHITOS"; break;
     }
+
     sf::Text txtBajas(utf8(bajasStr), recursos.fuente(), 18);
     txtBajas.setFillColor(sf::Color(255, 225, 190, alphaTexto));
     txtBajas.setOutlineColor(sf::Color(0, 0, 0, alphaTexto));
@@ -1201,9 +1310,10 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
 void MotorGrafico::inicializarParticulasClima()
 {
     particulasClima.clear();
-    particulasClima.reserve(60);
+    const int cantidad = (climaPlanetaActivo && climaActual.efecto != EfectoAtmosferico::EstacionalClasico) ? 42 : 60;
+    particulasClima.reserve(static_cast<std::size_t>(cantidad));
 
-    for (int i = 0; i < 60; ++i)
+    for (int i = 0; i < cantidad; ++i)
     {
         ParticulaClima p;
         p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
@@ -1221,28 +1331,462 @@ void MotorGrafico::inicializarParticulasClima()
 
 void MotorGrafico::actualizarEfectosClima(float dt)
 {
+    if (!climaPlanetaActivo || climaActual.efecto == EfectoAtmosferico::EstacionalClasico)
+    {
+        for (auto& p : particulasClima)
+        {
+            p.y += p.vy * dt;
+            p.x += (p.vx * 0.45f + std::sin(tiempoVisual * 1.8f + p.fase) * 22.0f) * dt;
+            p.rotacion += p.velRot * dt;
+
+            if (p.y > tamanoMundo.y + 12.0f)
+            {
+                p.y = -12.0f;
+                p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+            }
+            if (p.x > tamanoMundo.x - 6.0f) p.x = 6.0f;
+            else if (p.x < 6.0f) p.x = tamanoMundo.x - 6.0f;
+        }
+        return;
+    }
+
+    const float cx = tamanoMundo.x * 0.5f;
+    const float cy = tamanoMundo.y * 0.5f;
+
     for (auto& p : particulasClima)
     {
-        p.y += p.vy * dt;
-        p.x += (p.vx * 0.45f + std::sin(tiempoVisual * 1.8f + p.fase) * 22.0f) * dt;
-        p.rotacion += p.velRot * dt;
-
-        if (p.y > tamanoMundo.y + 12.0f)
+        switch (climaActual.efecto)
         {
-            p.y = -12.0f;
-            p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+        case EfectoAtmosferico::BrasasAscendentes:
+            p.y -= (p.vy * 0.95f + 16.0f) * dt;
+            p.x += std::sin(tiempoVisual * 2.5f + p.fase) * 24.0f * dt;
+            if (p.y < -10.0f)
+            {
+                p.y = tamanoMundo.y + 10.0f;
+                p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+            }
+            break;
+
+        case EfectoAtmosferico::ArenaSolar:
+            p.x += (p.vx * 5.2f + 105.0f) * dt;
+            p.y += std::sin(tiempoVisual * 2.0f + p.fase) * 14.0f * dt;
+            if (p.x > tamanoMundo.x + 14.0f)
+            {
+                p.x = -14.0f;
+                p.y = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.y;
+            }
+            break;
+
+        case EfectoAtmosferico::LluviaOceanica:
+            p.y += (p.vy * 2.8f + 95.0f) * dt;
+            p.x += 18.0f * dt;
+            if (p.y > tamanoMundo.y + 12.0f)
+            {
+                p.y = -12.0f;
+                p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+            }
+            break;
+
+        case EfectoAtmosferico::PolvoMineral:
+            p.x += (p.vx * 1.4f) * dt;
+            p.y += (p.vy * 0.95f) * dt;
+            if (p.y > tamanoMundo.y + 10.0f || p.x > tamanoMundo.x + 10.0f)
+            {
+                p.y = -10.0f;
+                p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+            }
+            break;
+
+        case EfectoAtmosferico::EscarchaBoreal:
+            p.y += p.vy * 0.42f * dt;
+            p.x += std::sin(tiempoVisual * 1.3f + p.fase) * 18.0f * dt;
+            if (p.y > tamanoMundo.y + 12.0f)
+            {
+                p.y = -12.0f;
+                p.x = (static_cast<float>(std::rand()) / RAND_MAX) * tamanoMundo.x;
+            }
+            break;
+
+        case EfectoAtmosferico::GravedadAnillos:
+            p.x += std::cos(tiempoVisual * 0.9f + p.fase) * 20.0f * dt;
+            p.y += std::sin(tiempoVisual * 1.2f + p.fase) * 16.0f * dt;
+            break;
+
+        case EfectoAtmosferico::ChispasAstrofagas:
+        {
+            const float dx = cx - p.x;
+            const float dy = cy - p.y;
+            const float dist = std::sqrt(dx * dx + dy * dy);
+            if (dist < 26.0f)
+            {
+                const float ang = (static_cast<float>(std::rand()) / RAND_MAX) * 6.283185f;
+                const float r = std::max(tamanoMundo.x, tamanoMundo.y) * 0.52f;
+                p.x = cx + std::cos(ang) * r;
+                p.y = cy + std::sin(ang) * r;
+            }
+            else
+            {
+                // Atracción en espiral suave hacia el núcleo astrofágico
+                const float nx = dx / dist;
+                const float ny = dy / dist;
+                const float tx = -ny;
+                const float ty = nx;
+                p.x += (nx * 36.0f + tx * 24.0f) * dt;
+                p.y += (ny * 36.0f + ty * 24.0f) * dt;
+            }
+            break;
         }
-        if (p.x > tamanoMundo.x - 6.0f)
-            p.x = 6.0f;
-        else if (p.x < 6.0f)
-            p.x = tamanoMundo.x - 6.0f;
+
+        default:
+            break;
+        }
+
+        if (climaActual.efecto != EfectoAtmosferico::ArenaSolar &&
+            climaActual.efecto != EfectoAtmosferico::ChispasAstrofagas)
+        {
+            if (p.x > tamanoMundo.x + 12.0f) p.x = -8.0f;
+            else if (p.x < -12.0f) p.x = tamanoMundo.x + 8.0f;
+            if (p.y > tamanoMundo.y + 12.0f) p.y = -8.0f;
+            else if (p.y < -12.0f) p.y = tamanoMundo.y + 8.0f;
+        }
     }
+}
+
+void MotorGrafico::dibujarAtmosferaPlaneta(sf::RenderTarget& destino) const
+{
+    const float w = tamanoMundo.x;
+    const float h = tamanoMundo.y;
+    const float cx = w * 0.5f;
+    const float cy = h * 0.5f;
+    const int idxEst = estaciones.obtener_indice_actual();
+    const sf::Color ac = climaActual.colorAcento;
+
+    // 1. Tinte atmosférico muy controlado (sin saturar los sprites)
+    if (climaActual.tinteAtmosfera.a > 0)
+    {
+        sf::RectangleShape velo(tamanoMundo);
+        velo.setFillColor(climaActual.tinteAtmosfera);
+        destino.draw(velo);
+    }
+
+    // 2. Viñeta perimetral elegante (borde fino en los 4 lados que enmarca el bioma)
+    const float borde = 44.0f;
+    const sf::Color cBorde(ac.r, ac.g, ac.b, 34);
+    const sf::Color cTrans(ac.r, ac.g, ac.b, 0);
+
+    sf::VertexArray vineta(sf::Quads);
+    auto tira = [&](sf::Vector2f p0, sf::Vector2f p1, sf::Vector2f p2, sf::Vector2f p3,
+                    sf::Color a, sf::Color b) {
+        vineta.append(sf::Vertex(p0, a));
+        vineta.append(sf::Vertex(p1, a));
+        vineta.append(sf::Vertex(p2, b));
+        vineta.append(sf::Vertex(p3, b));
+    };
+    tira({0, 0}, {w, 0}, {w, borde}, {0, borde}, cBorde, cTrans);
+    tira({0, h}, {w, h}, {w, h - borde}, {0, h - borde}, cBorde, cTrans);
+    tira({0, 0}, {0, h}, {borde, h}, {borde, 0}, cBorde, cTrans);
+    tira({w, 0}, {w, h}, {w - borde, h}, {w - borde, 0}, cBorde, cTrans);
+    destino.draw(vineta);
+
+    // 3. Guías geométricas minimalistas en el suelo según el patrón de comida / bioma
+    const float pulso = 0.5f + 0.5f * std::sin(tiempoVisual * 2.2f);
+
+    if (climaActual.patronComida == PatronComida::OasisCentral)
+    {
+        const float r = std::min(w, h) * 0.30f;
+        const bool seco = (idxEst == 1); // Verano seco en Astra Tauri
+        sf::CircleShape zona(r, 48);
+        zona.setOrigin(r, r);
+        zona.setPosition(cx, cy);
+        zona.setFillColor(seco ? sf::Color(215, 130, 55, 14) : sf::Color(85, 205, 165, 18));
+        zona.setOutlineThickness(2.0f);
+        zona.setOutlineColor(seco ? sf::Color(240, 155, 75, static_cast<sf::Uint8>(65 + 30 * pulso))
+                                  : sf::Color(115, 225, 185, static_cast<sf::Uint8>(75 + 30 * pulso)));
+        destino.draw(zona);
+    }
+    else if (climaActual.patronComida == PatronComida::BordesSeguros)
+    {
+        const float r = std::min(w, h) * 0.27f;
+        sf::CircleShape nucleo(r, 40);
+        nucleo.setOrigin(r, r);
+        nucleo.setPosition(cx, cy);
+        nucleo.setFillColor(sf::Color(195, 52, 24, static_cast<sf::Uint8>(22 + 12 * pulso)));
+        nucleo.setOutlineThickness(2.0f);
+        nucleo.setOutlineColor(sf::Color(245, 115, 65, static_cast<sf::Uint8>(85 + 35 * pulso)));
+        destino.draw(nucleo);
+
+        sf::CircleShape nucleoInt(r * 0.55f, 32);
+        nucleoInt.setOrigin(r * 0.55f, r * 0.55f);
+        nucleoInt.setPosition(cx, cy);
+        nucleoInt.setFillColor(sf::Color::Transparent);
+        nucleoInt.setOutlineThickness(1.0f);
+        nucleoInt.setOutlineColor(sf::Color(255, 165, 85, 55));
+        destino.draw(nucleoInt);
+    }
+    else if (climaActual.patronComida == PatronComida::Mareas)
+    {
+        const bool mareaOeste = (idxEst == 0 || idxEst == 1);
+        const float xInicio = mareaOeste ? 0.0f : (w * 0.50f);
+        sf::RectangleShape zonaMarea(sf::Vector2f(w * 0.50f, h));
+        zonaMarea.setPosition(xInicio, 0.0f);
+        zonaMarea.setFillColor(sf::Color(65, 195, 225, 18));
+        destino.draw(zonaMarea);
+
+        // Línea ondulada fina marcando el frente de marea central
+        sf::VertexArray frente(sf::LineStrip);
+        for (int y = 0; y <= static_cast<int>(h); y += 16)
+        {
+            const float ox = std::sin(tiempoVisual * 2.6f + y * 0.025f) * 7.0f;
+            frente.append(sf::Vertex(sf::Vector2f(w * 0.50f + ox, static_cast<float>(y)),
+                                     sf::Color(125, 230, 250, 95)));
+        }
+        destino.draw(frente);
+    }
+    else if (climaActual.patronComida == PatronComida::AnilloOrbital)
+    {
+        const float r1 = std::min(w, h) * 0.23f;
+        const float r2 = std::min(w, h) * 0.40f;
+        for (float rad : {r1, r2})
+        {
+            sf::CircleShape aro(rad, 56);
+            aro.setOrigin(rad, rad);
+            aro.setPosition(cx, cy);
+            aro.setFillColor(sf::Color::Transparent);
+            aro.setOutlineThickness(1.5f);
+            aro.setOutlineColor(sf::Color(195, 160, 245, static_cast<sf::Uint8>(65 + 25 * pulso)));
+            destino.draw(aro);
+        }
+    }
+    else if (climaActual.efecto == EfectoAtmosferico::EscarchaBoreal)
+    {
+        // Banda fina de aurora boreal ondulando solo en el borde superior
+        const float pasoX = 20.0f;
+        sf::VertexArray aurora(sf::Quads);
+        for (float x = 0.0f; x < w; x += pasoX)
+        {
+            const float alto = 22.0f + 14.0f * std::sin(tiempoVisual * 1.4f + x * 0.014f);
+            const sf::Color cTop(105, 235, 220, 48);
+            const sf::Color cBot(120, 195, 255, 0);
+            aurora.append(sf::Vertex(sf::Vector2f(x, 0.0f), cTop));
+            aurora.append(sf::Vertex(sf::Vector2f(x + pasoX, 0.0f), cTop));
+            aurora.append(sf::Vertex(sf::Vector2f(x + pasoX, alto), cBot));
+            aurora.append(sf::Vertex(sf::Vector2f(x, alto), cBot));
+        }
+        destino.draw(aurora);
+    }
+    else if (climaActual.efecto == EfectoAtmosferico::ChispasAstrofagas)
+    {
+        // Retícula radial discreta del campo astrofágico
+        const float r = 115.0f + 14.0f * pulso;
+        sf::CircleShape anillo(r, 40);
+        anillo.setOrigin(r, r);
+        anillo.setPosition(cx, cy);
+        anillo.setFillColor(sf::Color::Transparent);
+        anillo.setOutlineThickness(1.5f);
+        anillo.setOutlineColor(sf::Color(238, 198, 108, 60));
+        destino.draw(anillo);
+    }
+}
+
+void MotorGrafico::dibujarParticulasPlaneta(sf::RenderTarget& destino, const std::string&) const
+{
+    auto snap = [](float v, float paso) { return std::floor(v / paso) * paso; };
+    auto agregarQuad = [](sf::VertexArray& va, float x, float y, float w, float h, sf::Color c) {
+        va.append(sf::Vertex(sf::Vector2f(x, y), c));
+        va.append(sf::Vertex(sf::Vector2f(x + w, y), c));
+        va.append(sf::Vertex(sf::Vector2f(x + w, y + h), c));
+        va.append(sf::Vertex(sf::Vector2f(x, y + h), c));
+    };
+
+    sf::VertexArray quads(sf::Quads);
+    const sf::Color base = climaActual.colorParticula;
+
+    for (const auto& p : particulasClima)
+    {
+        const float px = 3.0f;
+        const float sx = snap(p.x, px);
+        const float sy = snap(p.y, px);
+        const float brillo = 0.55f + 0.45f * std::sin(tiempoVisual * 3.2f + p.fase);
+        const sf::Uint8 alpha = static_cast<sf::Uint8>(base.a * brillo);
+
+        switch (climaActual.efecto)
+        {
+        case EfectoAtmosferico::BrasasAscendentes:
+            agregarQuad(quads, sx, sy, px, px, sf::Color(255, 198, 95, alpha));
+            if (p.variante == 0)
+                agregarQuad(quads, sx, sy + px, px, px, sf::Color(230, 92, 48, static_cast<sf::Uint8>(alpha * 0.7f)));
+            break;
+
+        case EfectoAtmosferico::ArenaSolar:
+            agregarQuad(quads, sx, sy, px * (p.variante == 0 ? 5.0f : 3.0f), px,
+                        sf::Color(base.r, base.g, base.b, static_cast<sf::Uint8>(alpha * 0.75f)));
+            break;
+
+        case EfectoAtmosferico::LluviaOceanica:
+            agregarQuad(quads, sx, sy, px, px * 3.5f,
+                        sf::Color(base.r, base.g, base.b, static_cast<sf::Uint8>(alpha * 0.75f)));
+            break;
+
+        case EfectoAtmosferico::PolvoMineral:
+            agregarQuad(quads, sx, sy, px, px, sf::Color(base.r, base.g, base.b, alpha));
+            if (p.variante == 0 && brillo > 0.85f)
+                agregarQuad(quads, sx + px, sy, px, px, sf::Color(255, 240, 195, alpha));
+            break;
+
+        case EfectoAtmosferico::EscarchaBoreal:
+            agregarQuad(quads, sx, sy, px, px, sf::Color(235, 250, 255, alpha));
+            if (p.variante == 0)
+            {
+                const sf::Color cExt(145, 215, 245, static_cast<sf::Uint8>(alpha * 0.7f));
+                agregarQuad(quads, sx - px, sy, px, px, cExt);
+                agregarQuad(quads, sx + px, sy, px, px, cExt);
+                agregarQuad(quads, sx, sy - px, px, px, cExt);
+                agregarQuad(quads, sx, sy + px, px, px, cExt);
+            }
+            break;
+
+        case EfectoAtmosferico::GravedadAnillos:
+            agregarQuad(quads, sx, sy, px * 1.4f, px * 1.4f, sf::Color(base.r, base.g, base.b, alpha));
+            if (p.variante == 0)
+                agregarQuad(quads, sx + px, sy - px, px, px, sf::Color(150, 235, 245, static_cast<sf::Uint8>(alpha * 0.8f)));
+            break;
+
+        case EfectoAtmosferico::ChispasAstrofagas:
+            agregarQuad(quads, sx, sy, px, px,
+                        (p.variante % 2 == 0) ? sf::Color(245, 208, 115, alpha)
+                                              : sf::Color(198, 138, 242, alpha));
+            break;
+
+        default:
+            break;
+        }
+    }
+
+    destino.draw(quads);
+}
+
+void MotorGrafico::dibujarHudClima(sf::RenderTarget& destino, GestorRecursos& recursos) const
+{
+    const int idxEst = estaciones.obtener_indice_actual();
+    const Estacion est = estaciones.obtener_actual_const();
+    const sf::Color ac = climaActual.colorAcento;
+
+    const float ancho = 248.0f;
+    const float alto = 56.0f;
+    const float x = tamanoMundo.x - ancho - 14.0f;
+    const float y = 12.0f;
+
+    sf::RectangleShape caja(sf::Vector2f(ancho, alto));
+    caja.setPosition(x, y);
+    caja.setFillColor(sf::Color(10, 17, 32, 208));
+    caja.setOutlineThickness(1.5f);
+    caja.setOutlineColor(sf::Color(ac.r, ac.g, ac.b, 175));
+    destino.draw(caja);
+
+    // Barra de acento vertical izquierda
+    sf::RectangleShape barraLat(sf::Vector2f(4.0f, alto));
+    barraLat.setPosition(x, y);
+    barraLat.setFillColor(ac);
+    destino.draw(barraLat);
+
+    // Línea 1: Estación + etiqueta del planeta
+    const std::string estMayus = (est.nombre == "Otono") ? "Otoño" : est.nombre;
+    sf::Text txtEst(utf8(estMayus + " · " + climaActual.etiquetaEstacion[static_cast<std::size_t>(idxEst)]),
+                    recursos.fuente(), 11);
+    txtEst.setFillColor(sf::Color(238, 246, 255));
+    txtEst.setPosition(x + 12.0f, y + 7.0f);
+    destino.draw(txtEst);
+
+    // Línea 2: Multiplicadores activos en vivo
+    const float mCom = climaActual.multComida[static_cast<std::size_t>(idxEst)];
+    const float mDes = climaActual.multDesgaste[static_cast<std::size_t>(idxEst)];
+    const bool p1 = climaActual.permiteDorada[static_cast<std::size_t>(idxEst)];
+
+    sf::Text txtCom(utf8("Comida " + fmtMult(mCom)), recursos.fuente(), 10);
+    txtCom.setFillColor(mCom >= 1.0f ? sf::Color(125, 235, 180) : sf::Color(240, 185, 115));
+    txtCom.setPosition(x + 12.0f, y + 27.0f);
+    destino.draw(txtCom);
+
+    sf::Text txtDes(utf8("Desg " + fmtMult(mDes)), recursos.fuente(), 10);
+    txtDes.setFillColor(mDes <= 1.0f ? sf::Color(135, 215, 245) : sf::Color(245, 145, 130));
+    txtDes.setPosition(x + 102.0f, y + 27.0f);
+    destino.draw(txtDes);
+
+    sf::Text txtP1(utf8(p1 ? "P1: ON" : "P1: OFF"), recursos.fuente(), 10);
+    txtP1.setFillColor(p1 ? sf::Color(255, 222, 105) : sf::Color(150, 162, 182));
+    txtP1.setPosition(x + 188.0f, y + 27.0f);
+    destino.draw(txtP1);
+
+    // Barra de progreso inferior del ciclo de ColaCircular
+    const float progreso = std::clamp(temporizadorEstacion / std::max(0.1f, tiempoCambioEstacion), 0.0f, 1.0f);
+    sf::RectangleShape fondoProg(sf::Vector2f(ancho - 4.0f, 3.0f));
+    fondoProg.setPosition(x + 4.0f, y + alto - 3.0f);
+    fondoProg.setFillColor(sf::Color(28, 40, 62, 220));
+    destino.draw(fondoProg);
+
+    sf::RectangleShape barraProg(sf::Vector2f((ancho - 4.0f) * progreso, 3.0f));
+    barraProg.setPosition(x + 4.0f, y + alto - 3.0f);
+    barraProg.setFillColor(ac);
+    destino.draw(barraProg);
+}
+
+void MotorGrafico::dibujarBannerEntradaPlaneta(sf::RenderTarget& destino, GestorRecursos& recursos) const
+{
+    if (tiempoBannerEntrada <= 0.0f)
+        return;
+
+    const float trans = duracionBannerEntrada - tiempoBannerEntrada;
+    float alpha = 1.0f;
+    if (trans < 0.35f)
+        alpha = trans / 0.35f;
+    else if (tiempoBannerEntrada < 0.8f)
+        alpha = tiempoBannerEntrada / 0.8f;
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+
+    const sf::Color ac = climaActual.colorAcento;
+    const float cx = tamanoMundo.x * 0.5f;
+    const float y = 92.0f;
+    const float w = 440.0f;
+    const float h = 64.0f;
+
+    sf::RectangleShape banner(sf::Vector2f(w, h));
+    banner.setOrigin(w * 0.5f, h * 0.5f);
+    banner.setPosition(cx, y);
+    banner.setFillColor(sf::Color(10, 18, 34, static_cast<sf::Uint8>(218.0f * alpha)));
+    banner.setOutlineThickness(2.0f);
+    banner.setOutlineColor(sf::Color(ac.r, ac.g, ac.b, static_cast<sf::Uint8>(225.0f * alpha)));
+    destino.draw(banner);
+
+    sf::RectangleShape lineaTop(sf::Vector2f(w, 3.0f));
+    lineaTop.setOrigin(w * 0.5f, 0.0f);
+    lineaTop.setPosition(cx, y - h * 0.5f);
+    lineaTop.setFillColor(sf::Color(ac.r, ac.g, ac.b, static_cast<sf::Uint8>(245.0f * alpha)));
+    destino.draw(lineaTop);
+
+    auto centrar = [](sf::Text& t, float tx, float ty) {
+        const sf::FloatRect b = t.getLocalBounds();
+        t.setOrigin(std::round(b.left + b.width * 0.5f), std::round(b.top + b.height * 0.5f));
+        t.setPosition(std::round(tx), std::round(ty));
+    };
+
+    const std::string encabezado = (nombrePlanetaActual.empty() ? "" : (nombrePlanetaActual + " · ")) +
+                                   climaActual.nombreBioma;
+    sf::Text t1(utf8(encabezado), recursos.fuente(), 15);
+    t1.setFillColor(sf::Color(ac.r, ac.g, ac.b, static_cast<sf::Uint8>(255.0f * alpha)));
+    centrar(t1, cx, y - 12.0f);
+    destino.draw(t1);
+
+    const std::string detalle = nombrePatronComida(climaActual.patronComida) +
+                                " · Comida " + fmtMult(climaActual.promedioComida()) +
+                                " · Desgaste " + fmtMult(climaActual.promedioDesgaste());
+    sf::Text t2(utf8(detalle), recursos.fuente(), 11);
+    t2.setFillColor(sf::Color(220, 234, 248, static_cast<sf::Uint8>(235.0f * alpha)));
+    centrar(t2, cx, y + 12.0f);
+    destino.draw(t2);
 }
 
 void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::string& estacion) const
 {
-    // Helper de pixel art: dibuja una matriz de caracteres alineada a la grilla de píxeles
-    // en un único VertexArray (cero rotación suave, cero círculos vectoriales).
     auto agregarQuadPixel = [](sf::VertexArray& va, float x, float y, float tam, sf::Color c)
     {
         va.append(sf::Vertex(sf::Vector2f(x, y), c));
@@ -1281,23 +1825,9 @@ void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::
 
     if (estacion == "invierno")
     {
-        // Copos de nieve pixel art (3 tamaños/patrones para dar profundidad)
-        static const char* const COPO_GRANDE[5] = {
-            "..2..",
-            ".212.",
-            "21312",
-            ".212.",
-            "..2.."
-        };
-        static const char* const COPO_MEDIO[3] = {
-            ".2.",
-            "212",
-            ".2."
-        };
-        static const char* const COPO_CHICO[2] = {
-            "11",
-            "11"
-        };
+        static const char* const COPO_GRANDE[5] = {"..2..", ".212.", "21312", ".212.", "..2.."};
+        static const char* const COPO_MEDIO[3]  = {".2.", "212", ".2."};
+        static const char* const COPO_CHICO[2]  = {"11", "11"};
 
         for (const auto& p : particulasClima)
         {
@@ -1319,33 +1849,16 @@ void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::
 
     if (estacion == "otono")
     {
-        // Hojas otoñales pixel art con 2 frames de balanceo (izq / der) y tallito oscuro
-        static const char* const HOJA_IZQ[5] = {
-            "...3.",
-            "..21.",
-            ".211.",
-            ".112.",
-            "..2.."
-        };
-        static const char* const HOJA_DER[5] = {
-            ".3...",
-            ".12..",
-            ".112.",
-            ".211.",
-            "..2.."
-        };
+        static const char* const HOJA_IZQ[5] = {"...3.", "..21.", ".211.", ".112.", "..2.."};
+        static const char* const HOJA_DER[5] = {".3...", ".12..", ".112.", ".211.", "..2.."};
 
         const sf::Color principales[4] = {
-            sf::Color(238, 128, 36, 230),
-            sf::Color(214, 72, 38, 230),
-            sf::Color(242, 188, 46, 230),
-            sf::Color(196, 98, 38, 225)
+            sf::Color(238, 128, 36, 230), sf::Color(214, 72, 38, 230),
+            sf::Color(242, 188, 46, 230), sf::Color(196, 98, 38, 225)
         };
         const sf::Color sombras[4] = {
-            sf::Color(186, 84, 22, 230),
-            sf::Color(156, 42, 24, 230),
-            sf::Color(194, 134, 26, 230),
-            sf::Color(140, 62, 24, 225)
+            sf::Color(186, 84, 22, 230), sf::Color(156, 42, 24, 230),
+            sf::Color(194, 134, 26, 230), sf::Color(140, 62, 24, 225)
         };
         const sf::Color tallo(92, 52, 28, 235);
 
@@ -1362,31 +1875,16 @@ void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::
 
     if (estacion == "primavera")
     {
-        // Pétalos de sakura / flores pixel art en 2 frames de caída suave
-        static const char* const PETALO_A[4] = {
-            ".11.",
-            "1121",
-            ".21.",
-            "...."
-        };
-        static const char* const PETALO_B[4] = {
-            "..1.",
-            ".112",
-            "121.",
-            ".1.."
-        };
+        static const char* const PETALO_A[4] = {".11.", "1121", ".21.", "...."};
+        static const char* const PETALO_B[4] = {"..1.", ".112", "121.", ".1.."};
 
         const sf::Color principales[4] = {
-            sf::Color(255, 175, 208, 225),
-            sf::Color(255, 212, 228, 220),
-            sf::Color(255, 244, 250, 215),
-            sf::Color(232, 172, 248, 215)
+            sf::Color(255, 175, 208, 225), sf::Color(255, 212, 228, 220),
+            sf::Color(255, 244, 250, 215), sf::Color(232, 172, 248, 215)
         };
         const sf::Color sombras[4] = {
-            sf::Color(232, 122, 168, 225),
-            sf::Color(240, 162, 192, 220),
-            sf::Color(235, 208, 224, 215),
-            sf::Color(196, 128, 222, 215)
+            sf::Color(232, 122, 168, 225), sf::Color(240, 162, 192, 220),
+            sf::Color(235, 208, 224, 215), sf::Color(196, 128, 222, 215)
         };
 
         for (const auto& p : particulasClima)
@@ -1402,76 +1900,39 @@ void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::
 
     if (estacion == "verano")
     {
-        // 1) Sol 100% pixel art en la esquina superior derecha con 2 frames de rayos
         static const char* const SOL_A[15] = {
-            ".......2.......",
-            ".......2.......",
-            "..2...222...2..",
-            "...2.11111.2...",
-            "....1133311....",
-            "...113333311...",
-            "..21333333312..",
-            "222133333331222",
-            "..21333333312..",
-            "...113333311...",
-            "....1133311....",
-            "...2.11111.2...",
-            "..2...222...2..",
-            ".......2.......",
-            ".......2......."
+            ".......2.......", ".......2.......", "..2...222...2..", "...2.11111.2...",
+            "....1133311....", "...113333311...", "..21333333312..", "222133333331222",
+            "..21333333312..", "...113333311...", "....1133311....", "...2.11111.2...",
+            "..2...222...2..", ".......2.......", ".......2......."
         };
         static const char* const SOL_B[15] = {
-            "...............",
-            ".2.....2.....2.",
-            "..2...222...2..",
-            "...2.11111.2...",
-            "....1133311....",
-            "...113333311...",
-            "..21333333312..",
-            ".2213333333122.",
-            "..21333333312..",
-            "...113333311...",
-            "....1133311....",
-            "...2.11111.2...",
-            "..2...222...2..",
-            ".2.....2.....2.",
-            "..............."
+            "...............", ".2.....2.....2.", "..2...222...2..", "...2.11111.2...",
+            "....1133311....", "...113333311...", "..21333333312..", ".2213333333122.",
+            "..21333333312..", "...113333311...", "....1133311....", "...2.11111.2...",
+            "..2...222...2..", ".2.....2.....2.", "..............."
         };
 
         const float solX = tamanoMundo.x - 84.0f;
-        const float solY = 80.0f;
+        const float solY = climaPlanetaActivo ? 124.0f : 80.0f;
         const bool frameSolB = (static_cast<int>(tiempoVisual * 2.2f) % 2) == 1;
 
-        // Halo pixelado sutil detrás del sol
-        const float pxHalo = 8.0f;
         static const char* const HALO_SOL[9] = {
-            "..11111..",
-            ".1111111.",
-            "111111111",
-            "111111111",
-            "111111111",
-            "111111111",
-            "111111111",
-            ".1111111.",
-            "..11111.."
+            "..11111..", ".1111111.", "111111111", "111111111", "111111111",
+            "111111111", "111111111", ".1111111.", "..11111.."
         };
         const sf::Uint8 alphaHalo = frameSolB ? 36 : 24;
-        dibujarMatriz(quads, solX, solY, pxHalo, HALO_SOL, 9, 9,
+        dibujarMatriz(quads, solX, solY, 8.0f, HALO_SOL, 9, 9,
                       sf::Color(255, 220, 80, alphaHalo),
                       sf::Color(255, 220, 80, alphaHalo),
                       sf::Color(255, 220, 80, alphaHalo));
 
         dibujarMatriz(quads, solX, solY, 6.0f, frameSolB ? SOL_B : SOL_A, 15, 15,
-                      sf::Color(255, 208, 60, 235),  // borde dorado
-                      sf::Color(255, 178, 45, 210),  // rayos cálidos
-                      sf::Color(255, 245, 145, 245)); // centro brillante
+                      sf::Color(255, 208, 60, 235),
+                      sf::Color(255, 178, 45, 210),
+                      sf::Color(255, 245, 145, 245));
 
-        // 2) Partículas doradas de verano (mismo estilo flotante subiendo, en pixel art)
-        static const char* const MOTA_CRUZ[3] = {
-            ".2.",
-            "212",
-            ".2."
-        };
+        static const char* const MOTA_CRUZ[3] = {".2.", "212", ".2."};
         for (int i = 0; i < static_cast<int>(particulasClima.size()); i += 2)
         {
             const auto& p = particulasClima[static_cast<std::size_t>(i)];
@@ -1489,8 +1950,7 @@ void MotorGrafico::dibujarEfectosEstacion(sf::RenderTarget& destino, const std::
             }
             else
             {
-                const float px = 4.0f;
-                agregarQuadPixel(quads, snap(p.x, px), snap(my, px), px,
+                agregarQuadPixel(quads, snap(p.x, 4.0f), snap(my, 4.0f), 4.0f,
                                  sf::Color(255, 238, 130, aCentro));
             }
         }
@@ -1506,10 +1966,7 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     const float t = duracionAlertaDesastre - tiempoAlertaDesastre;
     const float fade = (tiempoAlertaDesastre < 1.0f) ? std::max(0.0f, tiempoAlertaDesastre) : 1.0f;
 
-    auto snap = [](float v, float paso) -> float
-    {
-        return std::floor(v / paso) * paso;
-    };
+    auto snap = [](float v, float paso) -> float { return std::floor(v / paso) * paso; };
 
     auto agregarQuad = [&](sf::VertexArray& va, float x, float y, float w, float h, sf::Color c)
     {
@@ -1536,8 +1993,7 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             for (int col = 0; col < nCols; ++col)
             {
                 const char ch = filas[r][col];
-                if (ch < '1' || ch > '6')
-                    continue;
+                if (ch < '1' || ch > '6') continue;
                 agregarQuad(va, origenX + col * px, origenY + r * px, px, px, paleta[ch - '1']);
             }
         }
@@ -1547,8 +2003,7 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
                                   float px, sf::Color cBorde, sf::Color cBrillo)
     {
         const int rCeldas = static_cast<int>(radio / px);
-        if (rCeldas <= 0)
-            return;
+        if (rCeldas <= 0) return;
         const float baseX = snap(cx, px);
         const float baseY = snap(cy, px);
         const int pasos = std::max(16, rCeldas * 6);
@@ -1565,11 +2020,9 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
 
     if (alertaDesastre.tipo == TipoDesastre::LluviaAcida)
     {
-        // 1. Velo verde tóxico atmosférico
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
                     sf::Color(16, 52, 22, static_cast<sf::Uint8>(105.0f * fade)));
 
-        // 2. Descargas eléctricas ácidas pixel art en zigzag
         const bool rayo1 = (t > 0.15f && t < 0.30f);
         const bool rayo2 = (t > 1.35f && t < 1.50f);
         if (rayo1 || rayo2)
@@ -1588,7 +2041,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             }
         }
 
-        // 3. Gotas de lluvia ácida verde neón / lima en escaleritas pixel art 4x4
         const float px = 4.0f;
         const sf::Color cAcido(110, 245, 65, static_cast<sf::Uint8>(225.0f * fade));
         const sf::Color cLima(215, 255, 115, static_cast<sf::Uint8>(240.0f * fade));
@@ -1605,7 +2057,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             agregarQuad(quads, gx + px * 2.0f, gy + px * 4.0f, px, px * 2.0f, cLima);
         }
 
-        // 4. Burbujas / salpicaduras ácidas pixel art en la superficie
         for (int i = 0; i < 18; ++i)
         {
             const float bx = snap(static_cast<float>((i * 157 + 40) % static_cast<int>(tamanoMundo.x - 40)), 4.0f);
@@ -1613,9 +2064,7 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             const float pulso = std::fmod(t * 2.4f + static_cast<float>(i) * 0.37f, 1.0f);
             const sf::Uint8 aB = static_cast<sf::Uint8>((1.0f - pulso) * 210.0f * fade);
             if (pulso < 0.5f)
-            {
                 agregarQuad(quads, bx, by, 8.0f, 8.0f, sf::Color(150, 255, 85, aB));
-            }
             else
             {
                 agregarQuad(quads, bx - 4.0f, by, 4.0f, 4.0f, sf::Color(185, 255, 110, aB));
@@ -1632,7 +2081,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         const float cx = tamanoMundo.x / 2.0f;
         const float cy = tamanoMundo.y / 2.0f;
 
-        // 1. Estallido blanco-dorado cegador de la llamarada solar
         if (t < 1.35f)
         {
             const float intensidad = 1.0f - (t / 1.35f);
@@ -1641,7 +2089,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
                         sf::Color(255, 250, 225, static_cast<sf::Uint8>(255.0f * curva)));
         }
 
-        // 2. Cortina de plasma / llamaradas solares pixel art bajando desde el cielo
         const float colPx = 16.0f;
         const int cols = static_cast<int>(std::ceil(tamanoMundo.x / colPx));
         for (int i = 0; i < cols; ++i)
@@ -1655,55 +2102,32 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
                         sf::Color(255, 235, 110, static_cast<sf::Uint8>(145.0f * fade)));
         }
 
-        // 3. Estrella / llamarada solar pixel art arriba del banner
         if (t > 0.2f)
         {
             static const char* const ESTRELLA_A[11] = {
-                ".....4.....",
-                ".....3.....",
-                "..3..2..3..",
-                "...21112...",
-                "..2134312..",
-                "43214441234",
-                "..2134312..",
-                "...21112...",
-                "..3..2..3..",
-                ".....3.....",
-                ".....4....."
+                ".....4.....", ".....3.....", "..3..2..3..", "...21112...", "..2134312..",
+                "43214441234", "..2134312..", "...21112...", "..3..2..3..", ".....3.....", ".....4....."
             };
             static const char* const ESTRELLA_B[11] = {
-                ".....3.....",
-                ".4...2...4.",
-                "..3.222.3..",
-                "...21312...",
-                "..2134312..",
-                ".321444123.",
-                "..2134312..",
-                "...21312...",
-                "..3.222.3..",
-                ".4...2...4.",
-                ".....3....."
+                ".....3.....", ".4...2...4.", "..3.222.3..", "...21312...", "..2134312..",
+                ".321444123.", "..2134312..", "...21312...", "..3.222.3..", ".4...2...4.", ".....3....."
             };
             const sf::Uint8 aS = static_cast<sf::Uint8>(240.0f * fade);
             const sf::Color palSolar[4] = {
-                sf::Color(255, 145, 35, aS),  // 1 naranja plasma
-                sf::Color(255, 205, 55, aS),  // 2 dorado solar
-                sf::Color(255, 242, 130, aS), // 3 amarillo intenso
-                sf::Color(255, 255, 240, aS)  // 4 núcleo blanco
+                sf::Color(255, 145, 35, aS), sf::Color(255, 205, 55, aS),
+                sf::Color(255, 242, 130, aS), sf::Color(255, 255, 240, aS)
             };
             const bool frameB = (static_cast<int>(t * 6.0f) % 2) == 1;
             dibujarMatriz(quads, cx, 146.0f, 8.0f, frameB ? ESTRELLA_B : ESTRELLA_A, 11, 11, palSolar);
         }
 
-        // 4. Doble onda electromagnética pixel art expandiéndose desde el centro
         const float radioOnda = 32.0f + t * 420.0f;
         if (radioOnda < 860.0f)
         {
             const float alphaOnda = std::max(0.0f, 1.0f - (radioOnda / 860.0f));
             const sf::Uint8 aO = static_cast<sf::Uint8>(235.0f * alphaOnda);
             dibujarAnilloPixel(quads, cx, cy, radioOnda, 8.0f,
-                               sf::Color(255, 225, 95, aO),
-                               sf::Color(255, 255, 235, aO));
+                               sf::Color(255, 225, 95, aO), sf::Color(255, 255, 235, aO));
             if (radioOnda > 56.0f)
             {
                 dibujarAnilloPixel(quads, cx, cy, radioOnda - 28.0f, 8.0f,
@@ -1717,18 +2141,9 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
 
     if (alertaDesastre.tipo == TipoDesastre::Meteoritos)
     {
-        static const char* const METEORO[6] = {
-            ".33...",
-            "3223..",
-            "32112.",
-            ".21112",
-            "..2112",
-            "...22."
-        };
+        static const char* const METEORO[6] = {".33...", "3223..", "32112.", ".21112", "..2112", "...22."};
         const sf::Color palMeteoro[3] = {
-            sf::Color(90, 58, 48, 245),   // 1 roca oscura
-            sf::Color(255, 115, 30, 245), // 2 fuego naranja
-            sf::Color(255, 232, 95, 245)  // 3 chispa amarilla
+            sf::Color(90, 58, 48, 245), sf::Color(255, 115, 30, 245), sf::Color(255, 232, 95, 245)
         };
 
         for (int i = 0; i < 8; ++i)
@@ -1746,7 +2161,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
                 const float mx = (destinoX - 280.0f) + 280.0f * f;
                 const float my = (destinoY - 320.0f) + 320.0f * f;
 
-                // Estela pixelada de bloques de fuego atrás del meteorito
                 for (int s = 1; s <= 7; ++s)
                 {
                     const float ex = snap(mx - static_cast<float>(s) * 10.0f, 4.0f);
@@ -1762,16 +2176,13 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             }
             else
             {
-                // Explosión y cráter pixel art al impactar
                 const float impF = (localT - 0.75f) / 1.05f;
                 const float rImp = 12.0f + impF * 66.0f;
                 const sf::Uint8 aImp = static_cast<sf::Uint8>(235.0f * (1.0f - impF) * fade);
 
                 dibujarAnilloPixel(quads, destinoX, destinoY, rImp, 6.0f,
-                                   sf::Color(255, 120, 30, aImp),
-                                   sf::Color(255, 225, 95, aImp));
+                                   sf::Color(255, 120, 30, aImp), sf::Color(255, 225, 95, aImp));
 
-                // Chispas cuadradas saltando desde el impacto
                 for (int c = 0; c < 6; ++c)
                 {
                     const float ang = static_cast<float>(c) * 1.0472f + static_cast<float>(i);
@@ -1787,55 +2198,26 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
 
     if (alertaDesastre.tipo == TipoDesastre::Sobrepoblacion)
     {
-        // Velo carmesí oscuro
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
                     sf::Color(40, 8, 18, static_cast<sf::Uint8>(115.0f * fade)));
 
-        // La Parca 100% pixel art (2 frames alternando el barrido de la guadaña)
         static const char* const PARCA_A[16] = {
-            ".....22222......",
-            "....2111112..555",
-            "...2111111125555",
-            "...21311131254..",
-            "...211111112.4..",
-            "....2111112..4..",
-            "...211111112.4..",
-            "..211111111124..",
-            "..21111111114...",
-            ".211111111114...",
-            ".211111111142...",
-            ".211111111142...",
-            "21111111114112..",
-            "21111111114112..",
-            "22112112114222..",
-            "..22.22.224....."
+            ".....22222......", "....2111112..555", "...2111111125555", "...21311131254..",
+            "...211111112.4..", "....2111112..4..", "...211111112.4..", "..211111111124..",
+            "..21111111114...", ".211111111114...", ".211111111142...", ".211111111142...",
+            "21111111114112..", "21111111114112..", "22112112114222..", "..22.22.224....."
         };
         static const char* const PARCA_B[16] = {
-            ".....22222......",
-            "....2111112.....",
-            "...211111112....",
-            "...2131113125555",
-            "...211111112555.",
-            "....2111112..4..",
-            "...211111112.4..",
-            "..211111111124..",
-            "..21111111114...",
-            ".211111111114...",
-            ".211111111142...",
-            ".211111111142...",
-            "21111111114112..",
-            "21111111114112..",
-            "22112112114222..",
-            "..22.22.224....."
+            ".....22222......", "....2111112.....", "...211111112....", "...2131113125555",
+            "...211111112555.", "....2111112..4..", "...211111112.4..", "..211111111124..",
+            "..21111111114...", ".211111111114...", ".211111111142...", ".211111111142...",
+            "21111111114112..", "21111111114112..", "22112112114222..", "..22.22.224....."
         };
 
         const sf::Uint8 a = static_cast<sf::Uint8>(248.0f * fade);
         const sf::Color palParca[5] = {
-            sf::Color(16, 14, 24, a),    // 1 túnica negra
-            sf::Color(165, 35, 58, a),   // 2 borde carmesí
-            sf::Color(255, 45, 55, a),   // 3 ojos rojos brillantes
-            sf::Color(125, 88, 62, a),   // 4 mango de guadaña
-            sf::Color(225, 238, 250, a)  // 5 hoja plateada
+            sf::Color(16, 14, 24, a), sf::Color(165, 35, 58, a), sf::Color(255, 45, 55, a),
+            sf::Color(125, 88, 62, a), sf::Color(225, 238, 250, a)
         };
 
         const float px = tamanoMundo.x / 2.0f;
@@ -1846,7 +2228,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         return;
     }
 
-    // Nuevos eventos espaciales por personalidad de planeta
     if (alertaDesastre.tipo == TipoDesastre::EclipseCosmico)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
@@ -2042,45 +2423,24 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
 
     if (alertaDesastre.tipo == TipoDesastre::ErupcionVolcanica)
     {
-        // 1. Velo cálido de humo y lava
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
                     sf::Color(55, 16, 10, static_cast<sf::Uint8>(105.0f * fade)));
 
-        // 2. Volcán pixel art con cráter incandescente y lava cayendo (arriba del banner)
         static const char* const VOLCAN_A[11] = {
-            "......54445.......",
-            ".....4433344......",
-            "......33333.......",
-            ".....1143411......",
-            "....111343111.....",
-            "...12114311211....",
-            "..1211131111211...",
-            ".122111411111211..",
-            "12211111111111211.",
-            "121111111111111211",
-            "111111111111111111"
+            "......54445.......", ".....4433344......", "......33333.......", ".....1143411......",
+            "....111343111.....", "...12114311211....", "..1211131111211...", ".122111411111211..",
+            "12211111111111211.", "121111111111111211", "111111111111111111"
         };
         static const char* const VOLCAN_B[11] = {
-            ".....5433345......",
-            "......43334.......",
-            ".....5343435......",
-            ".....1134311......",
-            "....111434111.....",
-            "...12113411211....",
-            "..1211141111211...",
-            ".122111311111211..",
-            "12211114111111211.",
-            "121111111111111211",
-            "111111111111111111"
+            ".....5433345......", "......43334.......", ".....5343435......", ".....1134311......",
+            "....111434111.....", "...12113411211....", "..1211141111211...", ".122111311111211..",
+            "12211114111111211.", "121111111111111211", "111111111111111111"
         };
 
         const sf::Uint8 aV = static_cast<sf::Uint8>(245.0f * fade);
         const sf::Color palVolcan[5] = {
-            sf::Color(52, 38, 36, aV),    // 1 roca volcánica oscura
-            sf::Color(84, 62, 56, aV),    // 2 relieve de roca
-            sf::Color(255, 78, 28, aV),   // 3 lava roja-naranja
-            sf::Color(255, 178, 42, aV),  // 4 lava dorada brillante
-            sf::Color(110, 96, 98, static_cast<sf::Uint8>(190.0f * fade)) // 5 humo/ceniza
+            sf::Color(52, 38, 36, aV), sf::Color(84, 62, 56, aV), sf::Color(255, 78, 28, aV),
+            sf::Color(255, 178, 42, aV), sf::Color(110, 96, 98, static_cast<sf::Uint8>(190.0f * fade))
         };
 
         const float vx = tamanoMundo.x / 2.0f;
@@ -2088,7 +2448,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         const bool frameB = (static_cast<int>(t * 5.0f) % 2) == 1;
         dibujarMatriz(quads, vx, vy, 8.0f, frameB ? VOLCAN_B : VOLCAN_A, 11, 18, palVolcan);
 
-        // 3. Bombas de lava pixel art disparadas en arco parabólico desde el cráter
         for (int i = 0; i < 10; ++i)
         {
             const float ciclo = std::fmod(t + static_cast<float>(i) * 0.24f, 1.35f);
@@ -2103,7 +2462,6 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
             agregarQuad(quads, bx, by, 4.0f, 4.0f, sf::Color(255, 230, 95, aB));
         }
 
-        // 4. Lluvia de ceniza y brasas pixel art por todo el mapa
         const float px = 4.0f;
         for (int i = 0; i < 95; ++i)
         {
@@ -2131,9 +2489,13 @@ void MotorGrafico::mezclarBolsaComida()
     indiceBolsaComida = 0;
 }
 
-int MotorGrafico::obtenerRarezaSiguiente() {
+int MotorGrafico::obtenerRarezaSiguiente()
+{
     const std::string& nombreEstacion = estaciones.obtener_actual().nombre;
-    const bool excluirRara = (nombreEstacion == "Otono" || nombreEstacion == "Invierno");
+    const int idxEst = estaciones.obtener_indice_actual();
+    const bool excluirRara = climaPlanetaActivo
+                                 ? !climaActual.permiteDorada[static_cast<std::size_t>(idxEst)]
+                                 : (nombreEstacion == "Otono" || nombreEstacion == "Invierno");
 
     while (true) {
         if (indiceBolsaComida >= static_cast<int>(bolsaComida.size())) {
@@ -2143,7 +2505,7 @@ int MotorGrafico::obtenerRarezaSiguiente() {
         const int rareza = bolsaComida[indiceBolsaComida];
 
         if (excluirRara && rareza == 1) {
-            indiceBolsaComida++; 
+            indiceBolsaComida++;
             continue;
         }
         indiceBolsaComida++;
@@ -2154,18 +2516,24 @@ int MotorGrafico::obtenerRarezaSiguiente() {
 float MotorGrafico::calcularIntervaloComida(const std::string& nombreEstacion)
 {
     float base = 0.95f;
-    if (nombreEstacion == "Primavera") base = 0.65f;
-    else if (nombreEstacion == "Verano") base = 0.95f;
-    else if (nombreEstacion == "Otono") base = 1.60f;
-    else if (nombreEstacion == "Invierno") base = 2.40f;
+    if (climaPlanetaActivo)
+    {
+        const int idxEst = estaciones.obtener_indice_actual();
+        const float mult = std::max(0.25f, climaActual.multComida[static_cast<std::size_t>(idxEst)]);
+        base = 0.95f / mult;
+    }
+    else
+    {
+        if (nombreEstacion == "Primavera") base = 0.65f;
+        else if (nombreEstacion == "Verano") base = 0.95f;
+        else if (nombreEstacion == "Otono") base = 1.60f;
+        else if (nombreEstacion == "Invierno") base = 2.40f;
+    }
 
     float factor = 0.7f + 0.6f * (static_cast<float>(std::rand()) / RAND_MAX);
     return base * factor;
 }
 
-/*
- * @brief Reconstruye el grafo ponderado de comidas apoyándose en el R-Tree y ejecuta Kruskal.
- */
 void MotorGrafico::actualizarGrafoComida()
 {
     grafoComida.limpiar();
@@ -2198,7 +2566,6 @@ void MotorGrafico::actualizarGrafoComida()
             const float dy = destino.getY() - origen.getY();
             const float distancia = std::sqrt(dx * dx + dy * dy);
 
-            // Menor peso para conexiones hacia comida especial de prioridad 1
             const float peso = (destino.getPrioridad() == 1) ? distancia * 0.7f : distancia;
             grafoComida.agregarArista(origen.getId(), idVecina, peso);
         }
@@ -2208,12 +2575,6 @@ void MotorGrafico::actualizarGrafoComida()
     grafoSucio = false;
 }
 
-/*
- * @brief Dibuja en pantalla los senderos del MST de Kruskal y la ruta de Dijkstra del bichito seleccionado.
- */
-/*
- * @brief Dibuja en pantalla los senderos del MST de Kruskal y la ruta de Dijkstra del bichito seleccionado.
- */
 void MotorGrafico::dibujarGrafoComida(sf::RenderTarget& destino) const
 {
     const std::vector<AristaComida>& mst = grafoComida.obtenerMST();

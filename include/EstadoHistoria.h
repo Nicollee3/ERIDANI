@@ -1,6 +1,6 @@
 /*
- * @file EstadoHistoria.h
- * @brief Estado persistente del Modo Historia (estilo Proyecto Hail Mary).
+- @file EstadoHistoria.h
+- @brief Estado persistente del Modo Historia (estilo Proyecto Hail Mary).
  */
 
 #ifndef ESTADO_HISTORIA_H
@@ -10,6 +10,7 @@
 #include <array>
 #include <string>
 #include <vector>
+#include "ClimaPlaneta.h"
 #include "GeneticaHistoria.h"
 #include "Genoma.h"
 #include "Grafo.h"
@@ -35,6 +36,7 @@ struct DatosPlaneta
     std::vector<TipoDesastre> desastresPropios;
     bool visitado = false;
     std::vector<BichitoGuardado> colonia;
+    ClimaPlaneta clima;
 };
 
 enum class TipoTransicion

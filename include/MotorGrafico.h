@@ -6,6 +6,7 @@
 #include <vector>
 #include <SFML/Graphics.hpp>
 #include "ArregloDinamico.h"
+#include "ClimaPlaneta.h"
 #include "Cola.h"
 #include "ColaCircular.h"
 #include "Diccionario.h"
@@ -16,7 +17,7 @@
 #include "GrafoComida.h"
 #include "gui/PanelGenetica.h"
 
-class GestorRecursos; // declaración adelantada
+class GestorRecursos;
 struct BichitoGuardado;
 class EstadoHistoria;
 
@@ -25,8 +26,6 @@ enum class ModoSimulacion { Normal, EscenarioCompetencia, EscenarioReproduccion 
 class MotorGrafico
 {
 private:
-    // CAMBIO: ya no existe "sf::RenderWindow ventana". La ventana ahora es de la clase Aplicacion.
-    // El motor solo necesita saber qué tan grande es el "mundo" donde viven los bichitos.
     sf::Vector2f tamanoMundo;
     RTree rtreeComida;
     GrafoComida grafoComida;
@@ -48,13 +47,13 @@ private:
     int indiceBolsaComida;
 
     float tiempoCambioEstacion;
+    float duracionEstacionBase;
     float temporizadorEstacion;
     ModoSimulacion modoActual;
 
     float temporizadorComida;
     float intervaloComida;
 
-    // Alerta visual central y efectos ambientales / de desastre
     struct ParticulaClima
     {
         float x = 0.0f;
@@ -74,13 +73,20 @@ private:
     float tiempoVisual;
     std::vector<ParticulaClima> particulasClima;
 
+    // Perfil climático del planeta activo en Modo Historia
+    ClimaPlaneta climaActual;
+    bool climaPlanetaActivo;
+    std::string nombrePlanetaActual;
+    float tiempoBannerEntrada;
+    float duracionBannerEntrada;
+
     // Estado que controla la barra lateral
     bool pausado;
-    float velocidadSim;     // multiplicador del tiempo (0.5x ... 4x)
-    int prioridadComida;    // prioridad (1..3) de la comida que se coloca con clic
-    int agentesCompetencia; // bichitos del Escenario 1
-    int bichitosIniciales;  // bichitos iniciales de la simulación general
-    int idBichitoSeleccionado; // ID del bichito inspeccionado con clic izquierdo (-1 = ninguno)
+    float velocidadSim;
+    int prioridadComida;
+    int agentesCompetencia;
+    int bichitosIniciales;
+    int idBichitoSeleccionado;
     GenHistoria genNativoPlaneta;
     float temporizadorMutacionHistoria;
 
@@ -104,35 +110,29 @@ private:
     void eliminarComidaEn(int indice);
     void vaciarComidas();
 
-    /*
-     * @brief Reconstruye el grafo ponderado de comidas usando el R-Tree y ejecuta Kruskal.
-     * @details Conecta las comidas activas cercanas dentro de un radio máximo, asigna
-     *          pesos basados en distancia y prioridad, y calcula el Árbol de Expansión Mínima.
-     */
     void actualizarGrafoComida();
-
-    /*
-     * @brief Dibuja en pantalla las aristas del Árbol de Expansión Mínima (Kruskal)
-     *        y la ruta activa de Dijkstra del bichito seleccionado.
-     */
     void dibujarGrafoComida(sf::RenderTarget& destino) const;
 
     void mezclarBolsaComida();
     int obtenerRarezaSiguiente();
     float calcularIntervaloComida(const std::string& nombreEstacion);
+    sf::Vector2f generarPosicionComida(int idxEstacion) const;
+    void generarComidaSegunClima(int idxEstacion);
+
     void mostrarAlertaDesastre(const ResultadoDesastre& resultado);
     void dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecursos& recursos) const;
     void inicializarParticulasClima();
     void actualizarEfectosClima(float dt);
+    void dibujarAtmosferaPlaneta(sf::RenderTarget& destino) const;
+    void dibujarParticulasPlaneta(sf::RenderTarget& destino, const std::string& estacion) const;
+    void dibujarHudClima(sf::RenderTarget& destino, GestorRecursos& recursos) const;
+    void dibujarBannerEntradaPlaneta(sf::RenderTarget& destino, GestorRecursos& recursos) const;
     void dibujarEfectosEstacion(sf::RenderTarget& destino, const std::string& estacion) const;
     void dibujarAnimacionDesastre(sf::RenderTarget& destino) const;
 
 public:
-    // CAMBIO: recibe el tamaño del mundo en vez de crear la ventana.
     MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _tamanoMundo);
 
-    // CAMBIO: desaparece ejecutar(); su trabajo se reparte en estos tres métodos
-    // que llama PantallaSimulacion en cada frame.
     void procesarEvento(const sf::Event& evento);
     bool cerrarArbolGenetico() { return panelGenetica.cerrarArbol(); }
     bool arbolGeneticoAbierto() const { return panelGenetica.arbolAbierto(); }
@@ -142,12 +142,10 @@ public:
 
     void agregarComida(float x, float y, int prioridad = 1, int puntosVida = 30,
                        OrigenComida origen = OrigenComida::Pool);
-    // CAMBIO: si no se indica nAgentes (o es negativo) se usa el valor configurado.
     void cargarEscenarioCompetencia(int nAgentes = -1);
     void cargarEscenarioReproduccion();
-    void cargarSimulacionGeneral(); // Inicia el modo normal pausado con bichitos aleatorios
+    void cargarSimulacionGeneral();
 
-    // control desde la barra lateral 
     void setPausa(bool p) { pausado = p; }
     bool estaPausado() const { return pausado; }
 
@@ -159,30 +157,37 @@ public:
 
     void setAgentesCompetencia(int n) { if (n >= 1) agentesCompetencia = n; }
     void setBichitosIniciales(int n) { if (n >= 1 && n <= 300) bichitosIniciales = n; }
-    void setDuracionEstacion(float segundos) { if (segundos > 0.0f) tiempoCambioEstacion = segundos; }
+    void setDuracionEstacion(float segundos)
+    {
+        if (segundos > 0.0f)
+        {
+            tiempoCambioEstacion = segundos;
+            duracionEstacionBase = segundos;
+        }
+    }
 
     void agregarBichito(GenEstatico gen = GenEstatico::NINGUNO);
     void agregarBichitoHistoria(GenHistoria gen);
     bool tieneGenRegistrado(GenEstatico gen) const;
     void quitarBichito();
 
-    // Integración Modo Historia 
+    // Integración Modo Historia
     void cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
                                const std::vector<TipoDesastre>& desastresPlaneta,
-                               GenHistoria genNativo);
+                               GenHistoria genNativo,
+                               const ClimaPlaneta& clima = ClimaPlaneta::porDefecto(),
+                               const std::string& nombrePlaneta = "");
     std::vector<BichitoGuardado> exportarColoniaHistoria() const;
     std::vector<BichitoGuardado> extraerBichitosParaNave(int maximo);
     float calcularTasaCombustiblePorSegundo() const;
     bool actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre);
 
-    //  Desastres Naturales y The Reaper
     ResultadoDesastre activarDesastre(TipoDesastre tipo);
     MotorDesastres& getMotorDesastres() { return motorDesastres; }
     std::string getResumenUltimoDesastre() const { return motorDesastres.getResumenUltimoDesastre(); }
 
-    //  información para mostrar
     ModoSimulacion getModo() const { return modoActual; }
-    Estacion getEstacionActual() { return estaciones.obtener_actual(); } // no es const: obtener_actual() no lo es
+    Estacion getEstacionActual() { return estaciones.obtener_actual(); }
     int getNumBichitos() const { return poblacion.longitud(); }
     int getNumComidas() const { return comidasActivas.longitud(); }
     int getCapacidadPoblacion() const { return poblacion.capacidad(); }

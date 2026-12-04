@@ -51,8 +51,8 @@ PantallaPlanetaHistoria::PantallaPlanetaHistoria(Aplicacion& app)
     motor_.setAgentesCompetencia(app.ajustes().agentesCompetencia);
     motor_.setDuracionEstacion(app.ajustes().duracionEstacion);
 
-    const auto& p = app.historia().planetaActualDatos();
-    motor_.cargarColoniaHistoria(p.colonia, p.desastresPropios, p.genNativo);
+const auto& p = app.historia().planetaActualDatos();
+    motor_.cargarColoniaHistoria(p.colonia, p.desastresPropios, p.genNativo, p.clima, p.nombre);
 
     const sf::Vector2u tamAncho(58, 9);
     const sf::Vector2u tamMedio(28, 9);
