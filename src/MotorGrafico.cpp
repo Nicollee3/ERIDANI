@@ -36,7 +36,7 @@ namespace
         return sf::Color(150, 110, 70);                     // cafe
     }
 
-    // --- NUEVO CÓDIGO GENÉTICO: Generación y colores por gen ---
+    // Generación y colores por gen
     Genoma generarGenomaInicial()
     {
         return Genoma(120.0f);
@@ -180,6 +180,7 @@ void MotorGrafico::agregarComida(float x, float y, int prioridad, int puntosVida
     Comida c(idComida++, prioridad, puntosVida, x, y, origen);
     comidasActivas.generar(c);
     indicesComida.insertar(c.getId(), comidasActivas.longitud() - 1);
+    grafoSucio = true;
 }
 
 void MotorGrafico::agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorAdicional)
@@ -390,12 +391,15 @@ void MotorGrafico::eliminarComidaEn(int indice)
     {
         indicesComida.insertar(idMovido, indice);
     }
+    grafoSucio = true;
 }
 
 void MotorGrafico::vaciarComidas()
 {
     comidasActivas.vaciar();
     indicesComida.vaciar();
+    grafoComida.limpiar();
+    grafoSucio = true;
 }
 
 void MotorGrafico::agregarBichito(GenEstatico gen)
@@ -917,11 +921,15 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
         }
     }
 
+    if (grafoSucio) {
+        actualizarGrafoComida();
+    }
+
     const int poblacionAntes = poblacion.longitud();
     for (int i = 0; i < poblacionAntes; ++i) {
         Bichito &bichito = poblacion.obtenerRef(i);
         const std::string nombreEstacion = estaciones.obtener_actual().nombre;
-        bichito.actualizar(dt, comidasActivas, indicesComida, rtreeComida,
+        bichito.actualizar(dt, comidasActivas, indicesComida, rtreeComida, grafoComida,
                            poblacion, indicesBichitos,
                            nombreEstacion == "Verano", nombreEstacion == "Invierno");
     }
@@ -954,6 +962,8 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
     recursos.dibujarFondo(destino, "fondos/fondo_" + estacion, sf::Vector2u(250, 180),
     colorFondoEstacion(estacion), sf::Vector2f(0.0f, 0.0f), tamanoMundo);
 
+    dibujarGrafoComida(destino);
+
     for (int i = 0; i < comidasActivas.longitud(); ++i) {
         const Comida& c = comidasActivas.obtenerRef(i);
         if (!c.isActiva()) continue;
@@ -968,7 +978,7 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
         destino.draw(sprite);
     }
 
-    // MODIFICADO: Bichitos coloreados dinámicamente según su genética
+    // Bichitos coloreados dinámicamente según su genética
     for (int i = 0; i < poblacion.longitud(); ++i) {
         const Bichito& b = poblacion.obtenerRef(i);
 
@@ -1836,7 +1846,7 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         return;
     }
 
-    // --- Nuevos eventos espaciales por personalidad de planeta ---
+    // Nuevos eventos espaciales por personalidad de planeta
     if (alertaDesastre.tipo == TipoDesastre::EclipseCosmico)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
@@ -2151,4 +2161,118 @@ float MotorGrafico::calcularIntervaloComida(const std::string& nombreEstacion)
 
     float factor = 0.7f + 0.6f * (static_cast<float>(std::rand()) / RAND_MAX);
     return base * factor;
+}
+
+/*
+ * @brief Reconstruye el grafo ponderado de comidas apoyándose en el R-Tree y ejecuta Kruskal.
+ */
+void MotorGrafico::actualizarGrafoComida()
+{
+    grafoComida.limpiar();
+
+    const float radioConexion = 260.0f;
+
+    for (int i = 0; i < comidasActivas.longitud(); ++i)
+    {
+        const Comida& origen = comidasActivas.obtenerRef(i);
+        if (!origen.isActiva())
+            continue;
+
+        grafoComida.agregarNodo(origen.getId());
+
+        const std::vector<int> vecinas = rtreeComida.buscarCercanas(origen.getX(), origen.getY(), radioConexion);
+        for (int idVecina : vecinas)
+        {
+            if (idVecina == origen.getId())
+                continue;
+
+            int idxVecina = -1;
+            if (!indicesComida.buscar(idVecina, idxVecina))
+                continue;
+
+            const Comida& destino = comidasActivas.obtenerRef(idxVecina);
+            if (!destino.isActiva())
+                continue;
+
+            const float dx = destino.getX() - origen.getX();
+            const float dy = destino.getY() - origen.getY();
+            const float distancia = std::sqrt(dx * dx + dy * dy);
+
+            // Menor peso para conexiones hacia comida especial de prioridad 1
+            const float peso = (destino.getPrioridad() == 1) ? distancia * 0.7f : distancia;
+            grafoComida.agregarArista(origen.getId(), idVecina, peso);
+        }
+    }
+
+    grafoComida.ejecutarKruskal();
+    grafoSucio = false;
+}
+
+/*
+ * @brief Dibuja en pantalla los senderos del MST de Kruskal y la ruta de Dijkstra del bichito seleccionado.
+ */
+/*
+ * @brief Dibuja en pantalla los senderos del MST de Kruskal y la ruta de Dijkstra del bichito seleccionado.
+ */
+void MotorGrafico::dibujarGrafoComida(sf::RenderTarget& destino) const
+{
+    const std::vector<AristaComida>& mst = grafoComida.obtenerMST();
+    if (!mst.empty())
+    {
+        sf::VertexArray lineasMST(sf::Lines);
+        const sf::Color colorSendero(255, 255, 255, 70);
+
+        for (const AristaComida& arista : mst)
+        {
+            int idxOrigen = -1;
+            int idxDestino = -1;
+            if (!indicesComida.buscar(arista.origen, idxOrigen) ||
+                !indicesComida.buscar(arista.destino, idxDestino))
+            {
+                continue;
+            }
+
+            const Comida c1 = comidasActivas.obtener(idxOrigen);
+            const Comida c2 = comidasActivas.obtener(idxDestino);
+            if (!c1.isActiva() || !c2.isActiva())
+                continue;
+
+            lineasMST.append(sf::Vertex(sf::Vector2f(c1.getX(), c1.getY()), colorSendero));
+            lineasMST.append(sf::Vertex(sf::Vector2f(c2.getX(), c2.getY()), colorSendero));
+        }
+
+        destino.draw(lineasMST);
+    }
+
+    int idxBichito = -1;
+    if (idBichitoSeleccionado != -1 && indicesBichitos.buscar(idBichitoSeleccionado, idxBichito))
+    {
+        const Bichito& sel = poblacion.obtenerRef(idxBichito);
+        const std::vector<int>& ruta = sel.getRutaDijkstra();
+
+        if (!ruta.empty())
+        {
+            sf::VertexArray lineaRuta(sf::LineStrip);
+            const sf::Color colorDijkstra(255, 220, 40, 210);
+
+            lineaRuta.append(sf::Vertex(sf::Vector2f(sel.getX(), sel.getY()), colorDijkstra));
+            for (int idNodo : ruta)
+            {
+                int idxComida = -1;
+                if (!indicesComida.buscar(idNodo, idxComida))
+                    break;
+
+                const Comida c = comidasActivas.obtener(idxComida);
+                if (!c.isActiva())
+                    break;
+
+                lineaRuta.append(sf::Vertex(sf::Vector2f(c.getX(), c.getY()), colorDijkstra));
+            }
+
+            if (lineaRuta.getVertexCount() >= 2)
+            {
+                destino.draw(lineaRuta);
+            }
+        }
+    }
 }
