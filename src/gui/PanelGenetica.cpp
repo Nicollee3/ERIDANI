@@ -8,6 +8,17 @@
 
 namespace
 {
+    constexpr float ALTURA_CABECERA_ARBOL = 60.0f;
+
+    sf::Vector2i posicionMouse(const sf::RenderTarget& destino)
+    {
+        const sf::RenderWindow* ventana =
+            dynamic_cast<const sf::RenderWindow*>(&destino);
+        return ventana != nullptr
+            ? sf::Mouse::getPosition(*ventana)
+            : sf::Vector2i(-1000000, -1000000);
+    }
+
     const char* nombreGen(GenEstatico gen)
     {
         switch (gen)
@@ -61,12 +72,7 @@ namespace
 
     int hojas(NodoGenealogico* nodo)
     {
-        if (nodo->hijos.longitud() == 0)
-            return 1;
-        int total = 0;
-        for (int i = 0; i < nodo->hijos.longitud(); ++i)
-            total += hojas(nodo->hijos.obtenerRef(i));
-        return total;
+        return nodo != nullptr ? nodo->hojas : 0;
     }
 
 }
@@ -179,21 +185,21 @@ bool PanelGenetica::procesarEvento(const sf::Event& evento, RegistroGenetico& re
     const float y = static_cast<float>(evento.mouseButton.y);
     if (arbolActivo)
     {
-        if (x > Config::ANCHO_MUNDO - 48.0f && y < 246.0f)
+        if (x > Config::ANCHO_MUNDO - 48.0f && y < ALTURA_CABECERA_ARBOL)
         {
             arbolActivo = false;
             return true;
         }
         ArbolLinajeGen& arbol = registro.arbol(genMostrado);
         if (x > Config::ANCHO_MUNDO - 145.0f && x < Config::ANCHO_MUNDO - 92.0f &&
-            y < 246.0f && arbol.cantidadFundadores() > 1)
+            y < ALTURA_CABECERA_ARBOL && arbol.cantidadFundadores() > 1)
         {
             indiceFundador = (indiceFundador + arbol.cantidadFundadores() - 1) %
                              arbol.cantidadFundadores();
             return true;
         }
         if (x > Config::ANCHO_MUNDO - 92.0f && x < Config::ANCHO_MUNDO - 48.0f &&
-            y < 246.0f && arbol.cantidadFundadores() > 1)
+            y < ALTURA_CABECERA_ARBOL && arbol.cantidadFundadores() > 1)
         {
             indiceFundador = (indiceFundador + 1) % arbol.cantidadFundadores();
             return true;
@@ -275,7 +281,7 @@ void PanelGenetica::dibujarTarjeta(sf::RenderTarget& destino, GestorRecursos& re
 
     const GenEstatico genes[2] = {genoma.genEstatico1, genoma.genEstatico2};
     const float posicionesX[2] = {42.0f, 96.0f};
-    const sf::Vector2i mouse = sf::Mouse::getPosition();
+    const sf::Vector2i mouse = posicionMouse(destino);
     int hover = -1;
     for (int i = 0; i < 2; ++i)
     {
@@ -328,34 +334,49 @@ void PanelGenetica::dibujarArbol(sf::RenderTarget& destino, GestorRecursos& recu
     velo.setFillColor(sf::Color(5, 8, 15, 225));
     destino.draw(velo);
 
-    sf::RectangleShape cabecera(sf::Vector2f(Config::ANCHO_MUNDO, 56.0f));
-    cabecera.setPosition(0.0f, 190.0f);
+    sf::RectangleShape cabecera(sf::Vector2f(Config::ANCHO_MUNDO,
+                                             ALTURA_CABECERA_ARBOL));
+    cabecera.setPosition(0.0f, 0.0f);
     cabecera.setFillColor(sf::Color(18, 27, 43, 245));
     destino.draw(cabecera);
     destino.draw(texto("Linaje de " + std::string(nombreGen(genMostrado)),
-                       recursos.fuente(), 19, sf::Color(225, 238, 255), 20.0f, 203.0f));
+                       recursos.fuente(), 19, sf::Color(225, 238, 255), 20.0f, 13.0f));
     destino.draw(texto(std::to_string(indiceFundador + 1) + " / " +
                        std::to_string(arbol.cantidadFundadores()) + " origenes",
                        recursos.fuente(), 13, sf::Color(175, 195, 220),
-                       Config::ANCHO_MUNDO - 230.0f, 207.0f));
+                       Config::ANCHO_MUNDO - 330.0f, 17.0f));
     destino.draw(texto("[<]", recursos.fuente(), 14, sf::Color::White,
-                       Config::ANCHO_MUNDO - 143.0f, 207.0f));
+                       Config::ANCHO_MUNDO - 143.0f, 17.0f));
     destino.draw(texto("[>]", recursos.fuente(), 14, sf::Color::White,
-                       Config::ANCHO_MUNDO - 91.0f, 207.0f));
+                       Config::ANCHO_MUNDO - 91.0f, 17.0f));
     destino.draw(texto("[X]", recursos.fuente(), 16, sf::Color(255, 130, 130),
-                       Config::ANCHO_MUNDO - 43.0f, 202.0f));
+                       Config::ANCHO_MUNDO - 43.0f, 12.0f));
 
     NodoGenealogico* raiz = arbol.fundador(indiceFundador);
-    const float graphTop = 265.0f;
+    const float graphTop = 94.0f;
     const float graphBottom = Config::ALTO_MUNDO - 30.0f;
-    const int genBase = raiz->generacion;
+    const float espacioDisponible = graphBottom - graphTop;
+    const int totalHojas = std::max(1, raiz->hojas);
+    const float alturaTotal =
+        static_cast<float>(totalHojas) *
+        std::max(26.0f, espacioDisponible / static_cast<float>(totalHojas)) *
+        zoom;
+    const float leafHeight = alturaTotal / static_cast<float>(totalHojas);
+    const float espaciadoEfectivo = leafHeight;
     NodoGenealogico* hovered = nullptr;
 
     std::function<void(NodoGenealogico*, float, float)> dibujarNodo;
     dibujarNodo = [&](NodoGenealogico* nodo, float top, float bottom)
     {
-        const float x = 70.0f + (nodo->generacion - genBase) * 125.0f * zoom + desplazamiento.x;
+        const float x = 70.0f + (nodo->profundidad - raiz->profundidad) * 125.0f * zoom +
+                        desplazamiento.x;
         const float y = (top + bottom) * 0.5f + desplazamiento.y;
+        const float tramoTop = top + desplazamiento.y;
+        const float tramoBottom = bottom + desplazamiento.y;
+        if (tramoBottom < graphTop || tramoTop > Config::ALTO_MUNDO)
+            return;
+        if (x > Config::ANCHO_MUNDO)
+            return;
         int totalHijosHojas = 0;
         for (int i = 0; i < nodo->hijos.longitud(); ++i)
             totalHijosHojas += hojas(nodo->hijos.obtenerRef(i));
@@ -366,7 +387,8 @@ void PanelGenetica::dibujarArbol(sf::RenderTarget& destino, GestorRecursos& recu
             const float alto = (bottom - top) *
                 static_cast<float>(hojas(hijo)) / static_cast<float>(std::max(1, totalHijosHojas));
             const float childY = cursor + alto * 0.5f + desplazamiento.y;
-            const float childX = 70.0f + (hijo->generacion - genBase) * 125.0f * zoom +
+            const float childX = 70.0f +
+                                 (hijo->profundidad - raiz->profundidad) * 125.0f * zoom +
                                  desplazamiento.x;
             sf::Vertex linea[2] = {
                 sf::Vertex(sf::Vector2f(x + 10.0f, y), sf::Color(95, 125, 165)),
@@ -387,17 +409,20 @@ void PanelGenetica::dibujarArbol(sf::RenderTarget& destino, GestorRecursos& recu
         circulo.setOutlineColor(nodo->idBichito == idSeleccionado ?
                                 sf::Color::White : sf::Color(25, 30, 40));
         destino.draw(circulo);
-        sf::Text etiqueta = texto("#" + std::to_string(nodo->idBichito),
-                                  recursos.fuente(), 10, sf::Color(225, 230, 240),
-                                  x - 14.0f, y + 13.0f);
-        destino.draw(etiqueta);
-        const sf::Vector2i mouse = sf::Mouse::getPosition();
+        if (espaciadoEfectivo >= 20.0f)
+        {
+            sf::Text etiqueta = texto("#" + std::to_string(nodo->idBichito),
+                                      recursos.fuente(), 10, sf::Color(225, 230, 240),
+                                      x - 14.0f, y + 13.0f);
+            destino.draw(etiqueta);
+        }
+        const sf::Vector2i mouse = posicionMouse(destino);
         const float dx = static_cast<float>(mouse.x) - x;
         const float dy = static_cast<float>(mouse.y) - y;
         if (dx * dx + dy * dy <= 13.0f * 13.0f)
             hovered = nodo;
     };
-    dibujarNodo(raiz, graphTop, graphBottom);
+    dibujarNodo(raiz, graphTop, graphTop + alturaTotal);
 
     if (hovered != nullptr)
     {
@@ -408,11 +433,15 @@ void PanelGenetica::dibujarArbol(sf::RenderTarget& destino, GestorRecursos& recu
                        ? " (progenitor #" + std::to_string(hovered->idProgenitor) + ")"
                        : "")
             : "";
+        const std::string otroProgenitor = hovered->idOtroProgenitor >= 0
+            ? " | Otro progenitor #" + std::to_string(hovered->idOtroProgenitor)
+            : "";
         const std::string detalles =
             "#" + std::to_string(hovered->idBichito) +
             (hovered->estadoVida ? " vivo" : " fallecido") +
             " | Gen. " + std::to_string(hovered->generacion) +
             origenMutacion +
+            otroProgenitor +
             " | VidaMax " + std::to_string(static_cast<int>(g.vidaMax)) +
             " | Vel. " + std::to_string(static_cast<int>(g.velocidad)) +
             " | Metab. " + std::to_string(g.metabolismo) +
@@ -424,8 +453,8 @@ void PanelGenetica::dibujarArbol(sf::RenderTarget& destino, GestorRecursos& recu
         destino.draw(caja);
         destino.draw(tip);
     }
-    destino.draw(texto("Vivos", recursos.fuente(), 11, sf::Color(90, 205, 135), 20.0f, 235.0f));
-    destino.draw(texto("Fallecidos", recursos.fuente(), 11, sf::Color(150, 155, 170), 80.0f, 235.0f));
+    destino.draw(texto("Vivos", recursos.fuente(), 11, sf::Color(90, 205, 135), 20.0f, 68.0f));
+    destino.draw(texto("Fallecidos", recursos.fuente(), 11, sf::Color(150, 155, 170), 80.0f, 68.0f));
     destino.draw(texto("Arrastra para mover | Rueda para zoom",
-                       recursos.fuente(), 11, sf::Color(165, 180, 200), 690.0f, 235.0f));
+                       recursos.fuente(), 11, sf::Color(165, 180, 200), 690.0f, 68.0f));
 }
