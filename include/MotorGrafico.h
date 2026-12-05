@@ -36,7 +36,8 @@ private:
     Diccionario<int> indicesComida;
     Cola<int> colaEliminacion;
     ColaPrioridadVejez colaVejez;
-    RegistroGenetico registroGenetico;
+    RegistroGenetico registroGeneticoLocal;
+    RegistroGenetico* registroGenetico;
     PanelGenetica panelGenetica;
     ColaCircular estaciones;
     MotorDesastres motorDesastres;
@@ -84,6 +85,7 @@ private:
     bool pausado;
     float velocidadSim;
     int prioridadComida;
+    int capacidadPoblacionHistoria;
     int agentesCompetencia;
     int bichitosIniciales;
     int idBichitoSeleccionado;
@@ -103,8 +105,9 @@ private:
     void intentarMutarGenEstatico(Bichito& bichito);
     void procesarMuertesPorHambre();
     void procesarMuertesPorVejez();
-    void agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorAdicional = false);
-    void eliminarBichitoEn(int indice, bool retirarDeCola = true);
+    void agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorAdicional = false,
+                               bool permitirMutacion = true);
+    void eliminarBichitoEn(int indice, bool retirarDeCola = true, bool registrarMuerte = true);
     void eliminarBichitoPorId(int id);
     void vaciarPoblacion();
     void eliminarComidaEn(int indice);
@@ -131,14 +134,26 @@ private:
     void dibujarAnimacionDesastre(sf::RenderTarget& destino) const;
 
 public:
-    MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _tamanoMundo);
+    MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _tamanoMundo,
+                 RegistroGenetico* registroCompartido = nullptr);
 
     void procesarEvento(const sf::Event& evento);
     bool cerrarArbolGenetico() { return panelGenetica.cerrarArbol(); }
     bool arbolGeneticoAbierto() const { return panelGenetica.arbolAbierto(); }
+    bool clicEnPanelGenetica(float x, float y) const
+    {
+        return panelGenetica.contieneTarjeta(x, y);
+    }
+    void limpiarSeleccionBichito()
+    {
+        idBichitoSeleccionado = -1;
+        panelGenetica.cerrar();
+    }
     bool abrirArbolGenetico(GenEstatico gen);
     void actualizar(float dt);
-    void dibujar(sf::RenderTarget& destino, GestorRecursos& recursos);
+    void dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
+                 bool mostrarGrafoComida = true,
+                 const std::vector<int>& bichitosResaltados = {});
 
     void agregarComida(float x, float y, int prioridad = 1, int puntosVida = 30,
                        OrigenComida origen = OrigenComida::Pool);
@@ -168,6 +183,7 @@ public:
 
     void agregarBichito(GenEstatico gen = GenEstatico::NINGUNO);
     void agregarBichitoHistoria(GenHistoria gen);
+    void agregarBichitoHistoria(const BichitoGuardado& bichito);
     bool tieneGenRegistrado(GenEstatico gen) const;
     void quitarBichito();
 
@@ -175,12 +191,16 @@ public:
     void cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
                                const std::vector<TipoDesastre>& desastresPlaneta,
                                GenHistoria genNativo,
+                               int capacidadMaxima,
                                const ClimaPlaneta& clima = ClimaPlaneta::porDefecto(),
                                const std::string& nombrePlaneta = "");
     std::vector<BichitoGuardado> exportarColoniaHistoria() const;
     std::vector<BichitoGuardado> extraerBichitosParaNave(int maximo);
-    float calcularTasaCombustiblePorSegundo() const;
     bool actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre);
+    int buscarBichito(float x, float y, float radio = 20.0f) const;
+    float calcularFuelConversion(const std::vector<int>& ids) const;
+    float convertirBichitosAFuel(const std::vector<int>& ids);
+    bool sacrificarBichito(int id);
 
     ResultadoDesastre activarDesastre(TipoDesastre tipo);
     MotorDesastres& getMotorDesastres() { return motorDesastres; }

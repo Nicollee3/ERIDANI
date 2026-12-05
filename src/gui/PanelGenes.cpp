@@ -19,11 +19,11 @@ namespace
     constexpr float RADIO_LOGO = 16.0f;
     constexpr float SEPARACION_LOGOS = 36.0f;
     constexpr float X_MAS = Config::ANCHO_MUNDO - 30.0f;
-    constexpr float Y_LOGOS = 34.0f;
+    constexpr float Y_LOGOS = Config::ALTO_MUNDO - 40.0f;
     constexpr float ANCHO_SELECTOR = 274.0f;
     constexpr float ALTO_SELECTOR = 108.0f;
     constexpr float X_SELECTOR = X_MAS - ANCHO_SELECTOR;
-    constexpr float Y_SELECTOR = 56.0f;
+    constexpr float Y_SELECTOR = Y_LOGOS - ALTO_SELECTOR - 22.0f;
 
     const char* marcaGen(GenEstatico gen)
     {
@@ -77,13 +77,15 @@ namespace
 }
 
 PanelGenes::PanelGenes(GestorRecursos& recursos, MotorGrafico& motor,
-                       std::function<bool(GenEstatico)> genPermitido)
+                       std::function<bool(GenEstatico)> genPermitido,
+                       std::function<bool(GenEstatico)> alReplicarGen)
     : selectorAbierto_(false),
       posicionMouseConocida_(false),
       posicionMouse_(0.0f, 0.0f),
       recursos_(recursos),
       motor_(motor),
-      genPermitido_(std::move(genPermitido))
+      genPermitido_(std::move(genPermitido)),
+      alReplicarGen_(std::move(alReplicarGen))
 {
 }
 
@@ -166,8 +168,16 @@ bool PanelGenes::procesarEvento(const sf::Event& evento)
             if (esGenPermitido(GENES[i]) &&
                 contieneLogo(x, y, posicionOpcion(static_cast<int>(i)), radioClic))
             {
-                motor_.agregarBichito(GENES[i]);
-                selectorAbierto_ = false;
+                bool replicado = false;
+                if (alReplicarGen_)
+                    replicado = alReplicarGen_(GENES[i]);
+                else
+                {
+                    motor_.agregarBichito(GENES[i]);
+                    replicado = true;
+                }
+                if (replicado)
+                    selectorAbierto_ = false;
                 return true;
             }
         }

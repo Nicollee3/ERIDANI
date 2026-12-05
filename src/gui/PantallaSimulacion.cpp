@@ -57,7 +57,7 @@ void PantallaSimulacion::actualizar(float dt)
 
 void PantallaSimulacion::dibujar(sf::RenderTarget& destino)
 {
-    motor_.dibujar(destino, app_.recursos());
+    motor_.dibujar(destino, app_.recursos(), app_.ajustes().mostrarGrafoComida);
     if (motor_.estaPausado())
         etPausa_.dibujar(destino);
     panelGenes_.dibujar(destino);

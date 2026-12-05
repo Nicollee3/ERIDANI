@@ -192,7 +192,8 @@ public:
     void actualizar(float dt, ArregloDinamico<Comida>& comidas, Diccionario<int>& indicesComida,
                     const RTree& rtreeComida, const GrafoComida& grafoComida,
                     ArregloDinamico<Bichito>& poblacion,
-                    Diccionario<int>& indices, bool verano = false, bool invierno = false);
+                    Diccionario<int>& indices, bool verano = false, bool invierno = false,
+                    bool permitirReproduccion = true);
     
     /*
 - @brief Incrementa o decrementa la vida actual del bichito de forma segura (siempre queda entre 0 y 200).

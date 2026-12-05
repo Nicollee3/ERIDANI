@@ -22,6 +22,7 @@ enum class GenHistoria
 };
 
 inline constexpr int NUM_GENES_HISTORIA = 7;
+inline constexpr float RETRASO_PRIMER_GEN_HISTORIA_SEGUNDOS = 35.0f;
 
 struct InfoGenHistoria
 {

@@ -118,6 +118,8 @@ public:
      */
     bool actualizar(float dt, ArregloDinamico<Bichito> &poblacion,
                     const CallbackEliminar &eliminarPorId);
+    bool actualizarHistoria(float dt, ArregloDinamico<Bichito> &poblacion,
+                            const CallbackEliminar &eliminarPorId);
 
     /*
      * @brief Ejecuta inmediatamente un desastre específico usando The Reaper.

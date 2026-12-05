@@ -14,6 +14,7 @@ Boton::Boton(GestorRecursos& recursos, const std::string& texto, sf::Vector2f ce
       habilitado_(true),
       enfocado_(false),
       seleccionado_(false),
+      desplazarTextoAlPresionar_(true),
       colorTinte_(sf::Color::White)
 {
     ajustarTexto();
@@ -72,7 +73,9 @@ void Boton::ajustarTexto()
 void Boton::aplicarEstado()
 {
     // Al presionar, el texto baja unos píxeles: da sensación de botón "hundido".
-    const float baja = (visual() == Estado::Presionado) ? Config::ESCALA_PIXEL : 0.0f;
+    const float baja = (desplazarTextoAlPresionar_ && visual() == Estado::Presionado)
+                           ? Config::ESCALA_PIXEL
+                           : 0.0f;
     etiqueta_.setPosicion(sf::Vector2f(centro_.x, centro_.y + baja));
 }
 
@@ -119,10 +122,13 @@ void Boton::procesarEvento(const sf::Event& evento)
 void Boton::dibujar(sf::RenderTarget& destino) const
 {
     const sf::Texture& tex = textura(visual());
+    const sf::Vector2u tamNormal = textura(Estado::Normal).getSize();
+    const sf::Vector2u tamEstado = tex.getSize();
 
     sf::Sprite sprite(tex); // un sprite = "pegatina" que muestra una textura
     sprite.setOrigin(tex.getSize().x / 2.0f, tex.getSize().y / 2.0f); // origen al centro de la imagen
-    sprite.setScale(Config::ESCALA_PIXEL, Config::ESCALA_PIXEL);
+    sprite.setScale(Config::ESCALA_PIXEL * static_cast<float>(tamNormal.x) / tamEstado.x,
+                    Config::ESCALA_PIXEL * static_cast<float>(tamNormal.y) / tamEstado.y);
     sprite.setPosition(centro_);
     if (!habilitado_)
         sprite.setColor(sf::Color(130, 130, 130));
@@ -162,6 +168,12 @@ void Boton::setEnfocado(bool enfocado)
 void Boton::setSeleccionado(bool seleccionado)
 {
     seleccionado_ = seleccionado;
+    aplicarEstado();
+}
+
+void Boton::setDesplazarTextoAlPresionar(bool desplazar)
+{
+    desplazarTextoAlPresionar_ = desplazar;
     aplicarEstado();
 }
 

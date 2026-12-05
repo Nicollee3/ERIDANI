@@ -60,6 +60,8 @@ PantallaCabina::PantallaCabina(Aplicacion& app)
     etNave_.setColor(sf::Color(165, 215, 255));
     etGenes_.setColor(sf::Color(200, 185, 255));
 
+    app.historia().inicializarColoniaTerraNova(app.ajustes().bichitosIniciales);
+
     for (int i = 0; i < 95; ++i)
     {
         Estrella e;

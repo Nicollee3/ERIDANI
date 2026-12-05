@@ -18,6 +18,10 @@ public:
     void cerrar();
     bool cerrarArbol();
     bool arbolAbierto() const { return arbolActivo; }
+    bool contieneTarjeta(float x, float y) const
+    {
+        return visible && x >= 14.0f && x <= 404.0f && y >= 14.0f && y <= 183.0f;
+    }
     bool procesarEvento(const sf::Event& evento, RegistroGenetico& registro);
     void dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
                  RegistroGenetico& registro);

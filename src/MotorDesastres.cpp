@@ -26,6 +26,18 @@ namespace
             std::exp(-PROBABILIDAD_DESASTRE_POR_SEGUNDO * static_cast<double>(dt));
         return uniformeAltaPrecision() < probabilidad;
     }
+
+    bool debeOcurrirDesastreHistoria(float dt, int poblacion)
+    {
+        if (dt <= 0.0f || poblacion < MotorDesastres::POBLACION_MINIMA_DESASTRE)
+            return false;
+
+        constexpr double PROBABILIDAD_POR_BICHITO_SEGUNDO = 0.000002;
+        const double probabilidad = 1.0 - std::exp(
+            -PROBABILIDAD_POR_BICHITO_SEGUNDO * static_cast<double>(poblacion) *
+            static_cast<double>(dt));
+        return uniformeAltaPrecision() < probabilidad;
+    }
 }
 
 MotorDesastres::MotorDesastres()
@@ -338,6 +350,27 @@ bool MotorDesastres::actualizar(float dt, ArregloDinamico<Bichito> &poblacion,
     }
 
     return false;
+}
+
+bool MotorDesastres::actualizarHistoria(float dt, ArregloDinamico<Bichito> &poblacion,
+                                        const CallbackEliminar &eliminarPorId)
+{
+    const int cantidadViva = poblacion.longitud();
+    if (!debeOcurrirDesastreHistoria(dt, cantidadViva))
+        return false;
+
+    TipoDesastre elegido = TipoDesastre::Ninguno;
+    if (!desastresPermitidos.empty())
+    {
+        const std::size_t idx = static_cast<std::size_t>(std::rand()) % desastresPermitidos.size();
+        elegido = desastresPermitidos[idx];
+    }
+    else
+    {
+        elegido = elegirDesastreAleatorio(cantidadViva);
+    }
+    ejecutarDesastre(elegido, poblacion, eliminarPorId);
+    return true;
 }
 
 std::string MotorDesastres::getResumenUltimoDesastre() const

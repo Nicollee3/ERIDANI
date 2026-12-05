@@ -24,9 +24,13 @@ PantallaOpciones::PantallaOpciones(Aplicacion& app)
                  sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 304.0f), Etiqueta::Alineacion::Centro),
       etEstacion_(app.recursos(), "", 22,
                   sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 444.0f), Etiqueta::Alineacion::Centro),
+      etGrafoComida_(app.recursos(), "Grafo de comida", 16,
+                     sf::Vector2f(Config::ANCHO_VENTANA / 2.0f - 90.0f, 500.0f),
+                     Etiqueta::Alineacion::Centro),
       nota_(app.recursos(), "Rango: 1 a 300 bichitos  ·  Los cambios se aplican al iniciar la simulación", 14,
-            sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 520.0f), Etiqueta::Alineacion::Centro),
+            sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 540.0f), Etiqueta::Alineacion::Centro),
       btnPresets_{nullptr, nullptr, nullptr, nullptr, nullptr},
+      btnGrafoComida_(nullptr),
       cajaEntrada_(Config::ANCHO_VENTANA / 2.0f - 105.0f, 222.0f, 210.0f, 52.0f),
       textoEntrada_(std::to_string(app.ajustes().bichitosIniciales)),
       tiempo_(0.0f)
@@ -36,6 +40,7 @@ PantallaOpciones::PantallaOpciones(Aplicacion& app)
     etValorBichitos_.setColor(sf::Color(255, 255, 255));
     etPresets_.setColor(sf::Color(175, 195, 220));
     etEstacion_.setColor(sf::Color(240, 245, 255));
+    etGrafoComida_.setColor(sf::Color(180, 220, 230));
     nota_.setColor(sf::Color(160, 180, 205));
 
     const float cx = Config::ANCHO_VENTANA / 2.0f;
@@ -81,6 +86,14 @@ PantallaOpciones::PantallaOpciones(Aplicacion& app)
             refrescar();
         }, "ui/boton_op_mini", tamMini));
 
+    btnGrafoComida_ = new Boton(app.recursos(), "", sf::Vector2f(cx + 90.0f, 500.0f),
+        [this] {
+            app_.ajustes().mostrarGrafoComida = !app_.ajustes().mostrarGrafoComida;
+            refrescar();
+        }, "ui/boton_op_preset", sf::Vector2u(40, 10));
+    btnGrafoComida_->setDesplazarTextoAlPresionar(false);
+    botones_.emplace_back(btnGrafoComida_);
+
     // --- Volver ---
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Volver", sf::Vector2f(cx, 622.0f),
         [this] {
@@ -118,6 +131,8 @@ void PantallaOpciones::refrescar()
     const std::string mostrado = textoEntrada_.empty() ? "" : textoEntrada_;
     etValorBichitos_.setTexto(mostrado + (parpadeoCursor ? "|" : " "));
     etEstacion_.setTexto("Duración de estación: " + std::to_string(static_cast<int>(a.duracionEstacion)) + " s");
+    btnGrafoComida_->setTexto(a.mostrarGrafoComida ? "Activado" : "Desactivado");
+    btnGrafoComida_->setSeleccionado(a.mostrarGrafoComida);
 
     for (int i = 0; i < 5; ++i)
     {
@@ -205,7 +220,7 @@ void PantallaOpciones::dibujar(sf::RenderTarget& destino)
     destino.draw(fondo);
 
     // 2. Tarjeta central estilizada
-    const sf::Vector2f tamTarjeta(760.0f, 405.0f);
+    const sf::Vector2f tamTarjeta(800.0f, 435.0f);
     sf::RectangleShape tarjeta(tamTarjeta);
     tarjeta.setOrigin(tamTarjeta.x / 2.0f, tamTarjeta.y / 2.0f);
     tarjeta.setPosition(cx, 354.0f);
@@ -235,6 +250,7 @@ void PantallaOpciones::dibujar(sf::RenderTarget& destino)
     etValorBichitos_.dibujar(destino);
     etPresets_.dibujar(destino);
     etEstacion_.dibujar(destino);
+    etGrafoComida_.dibujar(destino);
     nota_.dibujar(destino);
     for (const auto& b : botones_)
         b->dibujar(destino);

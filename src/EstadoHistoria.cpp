@@ -1,25 +1,55 @@
 #include "EstadoHistoria.h"
+#include "GeneradorId.h"
 #include <algorithm>
+#include <queue>
 
 EstadoHistoria::EstadoHistoria()
     : planetaActual_(0),
       combustible_(65.0f),
+      cargasComida_(CARGAS_COMIDA_MAXIMAS),
+      temporizadorCargaComida_(0.0f),
       genesDescubiertos_{false, false, false, false, false, false, false},
       genSeleccionado_(GenHistoria::Ninguno),
-      misionCompletada_(false)
+      misionCompletada_(false),
+      coloniaInicialTerraNovaConfigurada_(false)
 {
     reiniciar();
 }
 
 void EstadoHistoria::reiniciar()
 {
+    GeneradorId::reiniciar();
     planetaActual_ = 0;
     combustible_ = 65.0f;
+    cargasComida_ = CARGAS_COMIDA_MAXIMAS;
+    temporizadorCargaComida_ = 0.0f;
     genesDescubiertos_.fill(false);
     genSeleccionado_ = GenHistoria::Ninguno;
     bichitosEnNave_.clear();
     misionCompletada_ = false;
+    coloniaInicialTerraNovaConfigurada_ = false;
+    registroGenetico_.limpiar();
     inicializarPlanetasYGrafo();
+}
+
+void EstadoHistoria::inicializarColoniaTerraNova(int cantidad)
+{
+    if (coloniaInicialTerraNovaConfigurada_)
+        return;
+
+    auto& colonia = planetas_[0].colonia;
+    colonia.clear();
+    const int cantidadInicial = std::clamp(cantidad, 1, 20);
+    for (int i = 0; i < cantidadInicial; ++i)
+    {
+        BichitoGuardado b;
+        b.id = GeneradorId::siguiente();
+        b.vida = 70.0f + static_cast<float>(i % 5) * 6.0f;
+        b.genoma = Genoma(120.0f, i < 3 ? GenEstatico::INMUNIDAD : GenEstatico::NINGUNO);
+        colonia.push_back(b);
+    }
+
+    coloniaInicialTerraNovaConfigurada_ = true;
 }
 
 void EstadoHistoria::inicializarPlanetasYGrafo()
@@ -250,27 +280,6 @@ void EstadoHistoria::inicializarPlanetasYGrafo()
         c7
     };
 
-    // Colonia inicial en Terra Nova
-    for (int i = 0; i < 18; ++i)
-    {
-        GenEstatico g = (i < 3) ? GenEstatico::INMUNIDAD : GenEstatico::NINGUNO;
-        planetas_[0].colonia.push_back({70.0f + static_cast<float>(i % 5) * 6.0f, Genoma(120.0f, g), false});
-    }
-
-    // Colonias silvestres iniciales en los otros 7 planetas
-    for (int p = 1; p < NUM_PLANETAS; ++p)
-    {
-        const int base = (p == 7) ? 9 : 11;
-        const InfoGenHistoria info = infoDeGenHistoria(planetas_[p].genNativo);
-        for (int i = 0; i < base; ++i)
-        {
-            const bool tieneNativo = (i < 2);
-            const GenEstatico gReal = (tieneNativo && !info.esPortadorFinal) ? info.genReal : GenEstatico::NINGUNO;
-            const bool portador = (tieneNativo && info.esPortadorFinal);
-            planetas_[p].colonia.push_back({65.0f + static_cast<float>(i % 4) * 6.0f, Genoma(120.0f, gReal), portador});
-        }
-    }
-
     // Grafo ponderado con obstáculos galácticos (agujeros negros requieren desvío caro!)
     grafo_.agregarAristaBidireccional(0, 1, 24, ObstaculoRuta::Despejado, 0.0f);
     grafo_.agregarAristaBidireccional(0, 2, 32, ObstaculoRuta::Meteoritos, 22.0f);
@@ -291,6 +300,30 @@ void EstadoHistoria::inicializarPlanetasYGrafo()
 
     grafo_.agregarAristaBidireccional(5, 7, 54, ObstaculoRuta::TormentaSolar, 32.0f);
     grafo_.agregarAristaBidireccional(6, 7, 32, ObstaculoRuta::Meteoritos, -20.0f);
+
+    std::array<int, NUM_PLANETAS> saltos;
+    saltos.fill(-1);
+    std::queue<int> pendientes;
+    saltos[0] = 0;
+    pendientes.push(0);
+    while (!pendientes.empty())
+    {
+        const int origen = pendientes.front();
+        pendientes.pop();
+        const auto& vecinos = grafo_.vecinosDe(origen);
+        for (int i = 0; i < vecinos.longitud(); ++i)
+        {
+            const int destino = vecinos.obtener(i).destino;
+            if (saltos[static_cast<std::size_t>(destino)] != -1)
+                continue;
+            saltos[static_cast<std::size_t>(destino)] =
+                saltos[static_cast<std::size_t>(origen)] + 1;
+            pendientes.push(destino);
+        }
+    }
+
+    for (auto& planeta : planetas_)
+        planeta.capacidadMaxima = 20 + 10 * std::max(0, saltos[static_cast<std::size_t>(planeta.id)]);
 }
 
 int EstadoHistoria::planetasVisitados() const
@@ -313,6 +346,30 @@ bool EstadoHistoria::gastarCombustible(float cantidad)
         return false;
     combustible_ = std::max(0.0f, combustible_ - cantidad);
     return true;
+}
+
+bool EstadoHistoria::consumirCargaComida()
+{
+    if (cargasComida_ <= 0)
+        return false;
+    --cargasComida_;
+    return true;
+}
+
+void EstadoHistoria::actualizarCargasComida(float dt)
+{
+    if (dt <= 0.0f || cargasComida_ >= CARGAS_COMIDA_MAXIMAS)
+        return;
+
+    temporizadorCargaComida_ += dt;
+    while (temporizadorCargaComida_ >= SEGUNDOS_POR_CARGA_COMIDA &&
+           cargasComida_ < CARGAS_COMIDA_MAXIMAS)
+    {
+        temporizadorCargaComida_ -= SEGUNDOS_POR_CARGA_COMIDA;
+        ++cargasComida_;
+    }
+    if (cargasComida_ >= CARGAS_COMIDA_MAXIMAS)
+        temporizadorCargaComida_ = 0.0f;
 }
 
 bool EstadoHistoria::puedeViajarDirecto(int destino, AristaRuta* aristaOut) const
@@ -390,8 +447,19 @@ bool EstadoHistoria::embarcarBichito(const BichitoGuardado& b)
 
 std::vector<BichitoGuardado> EstadoHistoria::desembarcarTodos()
 {
-    std::vector<BichitoGuardado> salientes = std::move(bichitosEnNave_);
-    bichitosEnNave_.clear();
+    return desembarcar(static_cast<int>(bichitosEnNave_.size()));
+}
+
+std::vector<BichitoGuardado> EstadoHistoria::desembarcar(int maximo)
+{
+    const int cantidad = std::clamp(maximo, 0, static_cast<int>(bichitosEnNave_.size()));
+    std::vector<BichitoGuardado> salientes;
+    salientes.reserve(static_cast<std::size_t>(cantidad));
+    for (int i = 0; i < cantidad; ++i)
+    {
+        salientes.push_back(bichitosEnNave_.front());
+        bichitosEnNave_.erase(bichitosEnNave_.begin());
+    }
     return salientes;
 }
 

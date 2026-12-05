@@ -76,6 +76,35 @@ namespace
         return oss.str();
     }
 
+    BichitoGuardado guardarBichitoHistoria(const Bichito& bichito)
+    {
+        BichitoGuardado guardado;
+        guardado.id = bichito.getId();
+        guardado.vida = bichito.getVida();
+        guardado.edadActual = bichito.getEdadActual();
+        guardado.genoma = bichito.getGenetica();
+        guardado.generacion = bichito.getGeneracion();
+        guardado.idPadre = bichito.getIdPadre();
+        guardado.idMadre = bichito.getIdMadre();
+        guardado.nacidoPorMitosis = bichito.nacioPorMitosis();
+        guardado.esPortador = bichito.esPortador();
+        guardado.cooldownReproduccion = bichito.getCooldownReproduccion();
+        return guardado;
+    }
+
+    Bichito restaurarBichitoHistoria(const BichitoGuardado& guardado, float x, float y)
+    {
+        const int id = guardado.id >= 0 ? guardado.id : GeneradorId::siguiente();
+        GeneradorId::reservar(id);
+        Bichito bichito(id, guardado.vida, x, y, guardado.genoma);
+        bichito.setEdadActual(guardado.edadActual);
+        bichito.setGeneracion(guardado.generacion);
+        bichito.setPadres(guardado.idPadre, guardado.idMadre, guardado.nacidoPorMitosis);
+        bichito.setPortador(guardado.esPortador);
+        bichito.setCooldownReproduccion(guardado.cooldownReproduccion);
+        return bichito;
+    }
+
     sf::Color colorDesastre(TipoDesastre tipo)
     {
         switch (tipo)
@@ -129,9 +158,12 @@ namespace
     }
 }
 
-MotorGrafico::MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _tamanoMundo)
+MotorGrafico::MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _tamanoMundo,
+                           RegistroGenetico* registroCompartido)
     : tamanoMundo(_tamanoMundo),
     poblacion(_poblacion),
+    registroGeneticoLocal(),
+    registroGenetico(registroCompartido != nullptr ? registroCompartido : &registroGeneticoLocal),
     tiempoSimulacion(0.0f),
     muertesHambre(0),
     muertesVejez(0),
@@ -154,6 +186,7 @@ MotorGrafico::MotorGrafico(ArregloDinamico<Bichito>& _poblacion, sf::Vector2f _t
     pausado(true),
     velocidadSim(1.0f),
     prioridadComida(1),
+    capacidadPoblacionHistoria(0),
     agentesCompetencia(5),
     bichitosIniciales(POBLACION_INICIAL_GENERAL),
     idBichitoSeleccionado(-1),
@@ -177,12 +210,12 @@ void MotorGrafico::setPrioridadComida(int p)
 bool MotorGrafico::tieneGenRegistrado(GenEstatico gen) const
 {
     return gen != GenEstatico::NINGUNO &&
-           registroGenetico.arbol(gen).cantidadPortadores() > 0;
+           registroGenetico->arbol(gen).cantidadPortadores() > 0;
 }
 
 bool MotorGrafico::abrirArbolGenetico(GenEstatico gen)
 {
-    return panelGenetica.abrirArbol(gen, registroGenetico);
+    return panelGenetica.abrirArbol(gen, *registroGenetico);
 }
 
 void MotorGrafico::agregarComida(float x, float y, int prioridad, int puntosVida,
@@ -196,8 +229,13 @@ void MotorGrafico::agregarComida(float x, float y, int prioridad, int puntosVida
     grafoSucio = true;
 }
 
-void MotorGrafico::agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorAdicional)
+void MotorGrafico::agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorAdicional,
+                                         bool permitirMutacion)
 {
+    if (climaPlanetaActivo && capacidadPoblacionHistoria > 0 &&
+        poblacion.longitud() >= capacidadPoblacionHistoria)
+        return;
+
     if (indicesBichitos.contiene(bichito.getId()))
     {
         bichito.setId(GeneradorId::siguiente());
@@ -207,14 +245,15 @@ void MotorGrafico::agregarBichitoAlFinal(Bichito bichito, bool permitirFundadorA
         GeneradorId::reservar(bichito.getId());
     }
 
-    intentarMutarGenEstatico(bichito);
+    if (permitirMutacion)
+        intentarMutarGenEstatico(bichito);
     poblacion.generar(bichito);
     indicesBichitos.insertar(bichito.getId(), poblacion.longitud() - 1);
     registrarEnColaVejez(bichito);
     registrarEnArbolGenealogico(bichito, permitirFundadorAdicional);
 }
 
-void MotorGrafico::eliminarBichitoEn(int indice, bool retirarDeCola)
+void MotorGrafico::eliminarBichitoEn(int indice, bool retirarDeCola, bool registrarMuerte)
 {
     const int ultimoIndice = poblacion.longitud() - 1;
     const Bichito &eliminado = poblacion.obtenerRef(indice);
@@ -225,8 +264,11 @@ void MotorGrafico::eliminarBichitoEn(int indice, bool retirarDeCola)
     {
         colaEliminacion.eliminar(idEliminado);
     }
-    registroGenetico.registrarMuerte(idEliminado);
-    panelGenetica.marcarFallecido(idEliminado);
+    if (registrarMuerte)
+    {
+        registroGenetico->registrarMuerte(idEliminado);
+        panelGenetica.marcarFallecido(idEliminado);
+    }
     indicesBichitos.eliminar(idEliminado);
     poblacion.morir(indice);
     if (indice != ultimoIndice)
@@ -262,8 +304,11 @@ void MotorGrafico::vaciarPoblacion()
     indicesBichitos.vaciar();
     colaEliminacion.vaciar();
     colaVejez.vaciar();
-    registroGenetico.limpiar();
-    GeneradorId::reiniciar();
+    if (registroGenetico == &registroGeneticoLocal)
+    {
+        registroGenetico->limpiar();
+        GeneradorId::reiniciar();
+    }
     panelGenetica.cerrar();
     tiempoSimulacion = 0.0f;
     muertesHambre = 0;
@@ -284,7 +329,7 @@ void MotorGrafico::registrarEnColaVejez(const Bichito& bichito)
 void MotorGrafico::registrarEnArbolGenealogico(const Bichito& bichito,
                                                bool permitirFundadorAdicional)
 {
-    registroGenetico.registrarBichito(
+    registroGenetico->registrarBichito(
         bichito.getId(), bichito.getIdPadre(), bichito.getIdMadre(),
         bichito.getGeneracion(), bichito.nacioPorMitosis(), bichito.getGenetica(),
         permitirFundadorAdicional);
@@ -301,7 +346,7 @@ void MotorGrafico::intentarMutarGenEstatico(Bichito& bichito)
     std::size_t cantidadDisponibles = 0;
     for (GenEstatico gen : GENES_ESTATICOS)
     {
-        if (registroGenetico.puedeMutar(gen) && !bichito.tieneGen(gen))
+        if (registroGenetico->puedeMutar(gen) && !bichito.tieneGen(gen))
             disponibles[cantidadDisponibles++] = gen;
     }
 
@@ -431,7 +476,6 @@ void MotorGrafico::agregarBichito(GenEstatico gen)
 
 void MotorGrafico::agregarBichitoHistoria(GenHistoria gen)
 {
-    static int idNuevoHist = 5000;
     const int rangoX = std::max(1, static_cast<int>(tamanoMundo.x) - 80);
     const int rangoY = std::max(1, static_cast<int>(tamanoMundo.y) - 80);
     const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
@@ -441,21 +485,36 @@ void MotorGrafico::agregarBichitoHistoria(GenHistoria gen)
     const Genoma genoma = (info.genReal == GenEstatico::NINGUNO)
                               ? generarGenomaInicial()
                               : Genoma(120.0f, info.genReal);
-    Bichito b(idNuevoHist++, 65.0f, x, y, genoma);
+    Bichito b(GeneradorId::siguiente(), 65.0f, x, y, genoma);
     if (info.esPortadorFinal)
         b.setPortador(true);
     agregarBichitoAlFinal(b, info.genReal != GenEstatico::NINGUNO);
 }
 
+void MotorGrafico::agregarBichitoHistoria(const BichitoGuardado& guardado)
+{
+    if (climaPlanetaActivo && capacidadPoblacionHistoria > 0 &&
+        poblacion.longitud() >= capacidadPoblacionHistoria)
+        return;
+
+    const int rangoX = std::max(1, static_cast<int>(tamanoMundo.x) - 80);
+    const int rangoY = std::max(1, static_cast<int>(tamanoMundo.y) - 80);
+    const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
+    const float y = 40.0f + static_cast<float>(std::rand() % rangoY);
+    agregarBichitoAlFinal(restaurarBichitoHistoria(guardado, x, y), false, false);
+}
+
 void MotorGrafico::cargarColoniaHistoria(const std::vector<BichitoGuardado>& colonia,
                                          const std::vector<TipoDesastre>& desastresPlaneta,
                                          GenHistoria genNativo,
+                                         int capacidadMaxima,
                                          const ClimaPlaneta& clima,
                                          const std::string& nombrePlaneta)
 {
     modoActual = ModoSimulacion::Normal;
     pausado = false;
     genNativoPlaneta = genNativo;
+    capacidadPoblacionHistoria = std::max(1, capacidadMaxima);
     temporizadorMutacionHistoria = 0.0f;
 
     // Configurar el perfil climático propio de este planeta y cargar su ciclo en la ColaCircular
@@ -488,14 +547,11 @@ void MotorGrafico::cargarColoniaHistoria(const std::vector<BichitoGuardado>& col
     const int rangoX = std::max(1, static_cast<int>(tamanoMundo.x) - 80);
     const int rangoY = std::max(1, static_cast<int>(tamanoMundo.y) - 80);
 
-    int idSeq = 1;
     for (const auto& bg : colonia)
     {
         const float x = 40.0f + static_cast<float>(std::rand() % rangoX);
         const float y = 40.0f + static_cast<float>(std::rand() % rangoY);
-        Bichito b(idSeq++, std::max(35.0f, bg.vida), x, y, bg.genoma);
-        b.setPortador(bg.esPortador);
-        agregarBichitoAlFinal(b, bg.genoma.genEstatico1 != GenEstatico::NINGUNO);
+        agregarBichitoAlFinal(restaurarBichitoHistoria(bg, x, y), false, false);
     }
 
     // Comida inicial ya distribuida con el patrón espacial del planeta (se nota desde el segundo 0)
@@ -520,7 +576,7 @@ std::vector<BichitoGuardado> MotorGrafico::exportarColoniaHistoria() const
     {
         const Bichito b = poblacion.obtener(i);
         if (!b.estaCondenado() && b.getVida() > 0.0f)
-            salida.push_back({b.getVida(), b.getGenetica(), b.esPortador()});
+            salida.push_back(guardarBichitoHistoria(b));
     }
     return salida;
 }
@@ -532,70 +588,119 @@ std::vector<BichitoGuardado> MotorGrafico::extraerBichitosParaNave(int maximo)
     {
         const int idx = poblacion.longitud() - 1;
         const Bichito b = poblacion.obtener(idx);
-        embarcados.push_back({std::max(45.0f, b.getVida()), b.getGenetica(), b.esPortador()});
-        eliminarBichitoEn(idx);
+        embarcados.push_back(guardarBichitoHistoria(b));
+        eliminarBichitoEn(idx, false, false);
     }
     return embarcados;
 }
 
-float MotorGrafico::calcularTasaCombustiblePorSegundo() const
+int MotorGrafico::buscarBichito(float x, float y, float radio) const
 {
-    float tasa = 0.0f;
+    int idEncontrado = -1;
+    float mejorDistSq = radio * radio;
     for (int i = 0; i < poblacion.longitud(); ++i)
     {
-        const Bichito b = poblacion.obtener(i);
-        if (!b.estaCondenado() && b.getVida() > 0.0f)
+        const Bichito& b = poblacion.obtenerRef(i);
+        if (b.estaCondenado() || b.getVida() <= 0.0f)
+            continue;
+        const float dx = b.getX() - x;
+        const float dy = b.getY() - y;
+        const float distSq = dx * dx + dy * dy;
+        if (distSq <= mejorDistSq)
         {
-            float mult = 1.0f;
-            if (b.esPortador())
-                mult = infoDeGenHistoria(GenHistoria::PortadorAstrofago).multCombustible;
-            else if (b.getGenetica().genEstatico1 != GenEstatico::NINGUNO)
-                mult = infoDeGenHistoria(desdeGenEstatico(b.getGenetica().genEstatico1)).multCombustible;
-            tasa += 0.16f * mult;
+            mejorDistSq = distSq;
+            idEncontrado = b.getId();
         }
     }
-    return tasa;
+    return idEncontrado;
+}
+
+float MotorGrafico::calcularFuelConversion(const std::vector<int>& ids) const
+{
+    float total = 0.0f;
+    for (int id : ids)
+    {
+        int indice = -1;
+        if (!indicesBichitos.buscar(id, indice))
+            continue;
+        const Bichito& b = poblacion.obtenerRef(indice);
+        if (b.estaCondenado() || b.getVida() <= 0.0f)
+            continue;
+        float multiplicador = 1.0f;
+        if (b.esPortador())
+            multiplicador = infoDeGenHistoria(GenHistoria::PortadorAstrofago).multCombustible;
+        else if (b.getGenetica().genEstatico1 != GenEstatico::NINGUNO)
+            multiplicador = infoDeGenHistoria(
+                desdeGenEstatico(b.getGenetica().genEstatico1)).multCombustible;
+        total += 5.0f * multiplicador;
+    }
+    return total;
+}
+
+float MotorGrafico::convertirBichitosAFuel(const std::vector<int>& ids)
+{
+    const float combustible = calcularFuelConversion(ids);
+    for (int id : ids)
+        eliminarBichitoPorId(id);
+    return combustible;
+}
+
+bool MotorGrafico::sacrificarBichito(int id)
+{
+    int indice = -1;
+    if (!indicesBichitos.buscar(id, indice))
+        return false;
+    eliminarBichitoEn(indice);
+    return true;
 }
 
 bool MotorGrafico::actualizarMutacionesHistoria(float dt, EstadoHistoria& historia, std::string& genNuevoNombre)
 {
     bool nuevoDescubierto = false;
+    if (!pausado && genNativoPlaneta != GenHistoria::Ninguno)
+        temporizadorMutacionHistoria += dt * velocidadSim;
 
-    for (int i = 0; i < poblacion.longitud(); ++i)
+    const bool retrasoInicialCumplido =
+        genNativoPlaneta == GenHistoria::Ninguno ||
+        temporizadorMutacionHistoria >= RETRASO_PRIMER_GEN_HISTORIA_SEGUNDOS;
+
+    if (retrasoInicialCumplido)
     {
-        const Bichito& b = poblacion.obtenerRef(i);
-        if (b.esPortador() && historia.descubrirGen(GenHistoria::PortadorAstrofago))
+        for (int i = 0; i < poblacion.longitud(); ++i)
         {
-            genNuevoNombre = infoDeGenHistoria(GenHistoria::PortadorAstrofago).nombre;
-            nuevoDescubierto = true;
-        }
-        const Genoma gm = b.getGenetica();
-        if (gm.genEstatico1 != GenEstatico::NINGUNO)
-        {
-            const GenHistoria gh = desdeGenEstatico(gm.genEstatico1);
-            if (historia.descubrirGen(gh))
+            const Bichito& b = poblacion.obtenerRef(i);
+            if (b.esPortador() && historia.descubrirGen(GenHistoria::PortadorAstrofago))
             {
-                genNuevoNombre = infoDeGenHistoria(gh).nombre;
+                genNuevoNombre = infoDeGenHistoria(GenHistoria::PortadorAstrofago).nombre;
                 nuevoDescubierto = true;
             }
-        }
-        if (gm.genEstatico2 != GenEstatico::NINGUNO)
-        {
-            const GenHistoria gh = desdeGenEstatico(gm.genEstatico2);
-            if (historia.descubrirGen(gh))
+            const Genoma gm = b.getGenetica();
+            if (gm.genEstatico1 != GenEstatico::NINGUNO)
             {
-                genNuevoNombre = infoDeGenHistoria(gh).nombre;
-                nuevoDescubierto = true;
+                const GenHistoria gh = desdeGenEstatico(gm.genEstatico1);
+                if (historia.descubrirGen(gh))
+                {
+                    genNuevoNombre = infoDeGenHistoria(gh).nombre;
+                    nuevoDescubierto = true;
+                }
+            }
+            if (gm.genEstatico2 != GenEstatico::NINGUNO)
+            {
+                const GenHistoria gh = desdeGenEstatico(gm.genEstatico2);
+                if (historia.descubrirGen(gh))
+                {
+                    genNuevoNombre = infoDeGenHistoria(gh).nombre;
+                    nuevoDescubierto = true;
+                }
             }
         }
     }
 
     if (!pausado && genNativoPlaneta != GenHistoria::Ninguno && poblacion.longitud() > 0)
     {
-        temporizadorMutacionHistoria += dt * velocidadSim;
-        if (temporizadorMutacionHistoria >= 6.5f)
+        if (temporizadorMutacionHistoria >= RETRASO_PRIMER_GEN_HISTORIA_SEGUNDOS)
         {
-            temporizadorMutacionHistoria = 0.0f;
+            temporizadorMutacionHistoria -= RETRASO_PRIMER_GEN_HISTORIA_SEGUNDOS;
             const int idx = std::rand() % poblacion.longitud();
             Bichito& b = poblacion.obtenerRef(idx);
             if (!b.estaCondenado())
@@ -634,6 +739,7 @@ void MotorGrafico::quitarBichito()
 void MotorGrafico::cargarSimulacionGeneral()
 {
     modoActual = ModoSimulacion::Normal;
+    capacidadPoblacionHistoria = 0;
     pausado = true;
     climaPlanetaActivo = false;
     climaActual = ClimaPlaneta::porDefecto();
@@ -724,7 +830,7 @@ void MotorGrafico::cargarEscenarioReproduccion()
 
 void MotorGrafico::procesarEvento(const sf::Event& evento)
 {
-    if (panelGenetica.procesarEvento(evento, registroGenetico))
+    if (panelGenetica.procesarEvento(evento, *registroGenetico))
         return;
 
     if (evento.type == sf::Event::KeyPressed) {
@@ -800,6 +906,7 @@ void MotorGrafico::actualizarFisica(float dt)
         estaciones.siguiente_estación();
         temporizadorEstacion = 0.0f;
         intervaloComida = calcularIntervaloComida(estaciones.obtener_actual().nombre);
+        inicializarParticulasClima();
     }
 
     Estacion estacionActual = estaciones.obtener_actual();
@@ -1052,6 +1159,7 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
         }
     }
 
+    // Los bichitos tambien usan este grafo para navegar; ocultarlo solo desactiva su dibujo.
     if (grafoSucio) {
         actualizarGrafoComida();
     }
@@ -1060,9 +1168,13 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
     for (int i = 0; i < poblacionAntes; ++i) {
         Bichito &bichito = poblacion.obtenerRef(i);
         const std::string nombreEstacion = estaciones.obtener_actual().nombre;
+        const bool permitirReproduccion = !climaPlanetaActivo ||
+            capacidadPoblacionHistoria <= 0 ||
+            poblacion.longitud() < capacidadPoblacionHistoria;
         bichito.actualizar(dt, comidasActivas, indicesComida, rtreeComida, grafoComida,
                            poblacion, indicesBichitos,
-                           nombreEstacion == "Verano", nombreEstacion == "Invierno");
+                           nombreEstacion == "Verano", nombreEstacion == "Invierno",
+                           permitirReproduccion);
     }
     for (int i = poblacionAntes; i < poblacion.longitud(); ++i) {
         Bichito& bichito = poblacion.obtenerRef(i);
@@ -1077,7 +1189,11 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
             eliminarComidaEn(i);
     }
 
-    if (motorDesastres.actualizar(dt, poblacion, [this](int id) { eliminarBichitoPorId(id); }))
+    const auto eliminar = [this](int id) { eliminarBichitoPorId(id); };
+    const bool ocurrioDesastre = climaPlanetaActivo
+        ? motorDesastres.actualizarHistoria(dt, poblacion, eliminar)
+        : motorDesastres.actualizar(dt, poblacion, eliminar);
+    if (ocurrioDesastre)
     {
         const ResultadoDesastre& res = motorDesastres.getUltimoResultado();
         if (res.bajasReales > 0)
@@ -1087,7 +1203,9 @@ void MotorGrafico::procesarSimulacionGeneral(float dt)
     }
 }
 
-void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
+void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
+                           bool mostrarGrafoComida,
+                           const std::vector<int>& bichitosResaltados)
 {
     const std::string estacion = enMinusculas(estaciones.obtener_actual().nombre);
     recursos.dibujarFondo(destino, "fondos/fondo_" + estacion, sf::Vector2u(250, 180),
@@ -1097,7 +1215,8 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
     if (climaPlanetaActivo)
         dibujarAtmosferaPlaneta(destino);
 
-    dibujarGrafoComida(destino);
+    if (mostrarGrafoComida)
+        dibujarGrafoComida(destino);
 
     for (int i = 0; i < comidasActivas.longitud(); ++i) {
         const Comida& c = comidasActivas.obtenerRef(i);
@@ -1175,6 +1294,18 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
             resalte.setOutlineColor(sf::Color(255, 230, 90, 245));
             destino.draw(resalte);
         }
+        else if (std::find(bichitosResaltados.begin(), bichitosResaltados.end(), b.getId()) !=
+                 bichitosResaltados.end())
+        {
+            const float radioResalte = diametro * 0.5f + 7.0f;
+            sf::CircleShape resalte(radioResalte);
+            resalte.setOrigin(radioResalte, radioResalte);
+            resalte.setPosition(std::round(b.getX()), std::round(b.getY()));
+            resalte.setFillColor(sf::Color::Transparent);
+            resalte.setOutlineThickness(3.0f);
+            resalte.setOutlineColor(sf::Color(110, 255, 170, 245));
+            destino.draw(resalte);
+        }
     }
 
     if (climaPlanetaActivo && climaActual.efecto != EfectoAtmosferico::EstacionalClasico)
@@ -1195,7 +1326,7 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos)
     int indiceSeleccionado = -1;
     if (indicesBichitos.buscar(idBichitoSeleccionado, indiceSeleccionado))
         panelGenetica.actualizarSeleccion(poblacion.obtenerRef(indiceSeleccionado));
-    panelGenetica.dibujar(destino, recursos, registroGenetico);
+    panelGenetica.dibujar(destino, recursos, *registroGenetico);
 }
 
 void MotorGrafico::mostrarAlertaDesastre(const ResultadoDesastre& resultado)
@@ -1310,7 +1441,11 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
 void MotorGrafico::inicializarParticulasClima()
 {
     particulasClima.clear();
-    const int cantidad = (climaPlanetaActivo && climaActual.efecto != EfectoAtmosferico::EstacionalClasico) ? 42 : 60;
+    const std::string estacion = estaciones.obtener_actual().nombre;
+    const bool bajaDensidad = estacion == "Primavera" || estacion == "Otono";
+    const int cantidadBase =
+        (climaPlanetaActivo && climaActual.efecto != EfectoAtmosferico::EstacionalClasico) ? 42 : 60;
+    const int cantidad = bajaDensidad ? std::max(8, cantidadBase / 5) : cantidadBase;
     particulasClima.reserve(static_cast<std::size_t>(cantidad));
 
     for (int i = 0; i < cantidad; ++i)

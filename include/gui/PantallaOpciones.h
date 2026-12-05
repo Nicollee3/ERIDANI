@@ -34,10 +34,12 @@ private:
     Etiqueta etValorBichitos_;
     Etiqueta etPresets_;
     Etiqueta etEstacion_;
+    Etiqueta etGrafoComida_;
     Etiqueta nota_;
 
     std::vector<std::unique_ptr<Boton>> botones_;
     std::array<Boton*, 5> btnPresets_;
+    Boton* btnGrafoComida_;
 
     sf::FloatRect cajaEntrada_;
     std::string textoEntrada_;

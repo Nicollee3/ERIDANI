@@ -12,7 +12,8 @@ class PanelGenes
 {
 public:
     PanelGenes(GestorRecursos& recursos, MotorGrafico& motor,
-               std::function<bool(GenEstatico)> genPermitido = {});
+               std::function<bool(GenEstatico)> genPermitido = {},
+               std::function<bool(GenEstatico)> alReplicarGen = {});
 
     bool procesarEvento(const sf::Event& evento);
     bool cerrarSelector();
@@ -25,6 +26,7 @@ private:
     GestorRecursos& recursos_;
     MotorGrafico& motor_;
     std::function<bool(GenEstatico)> genPermitido_;
+    std::function<bool(GenEstatico)> alReplicarGen_;
 
     bool esGenPermitido(GenEstatico gen) const;
 

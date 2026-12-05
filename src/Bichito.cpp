@@ -428,7 +428,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
                          Diccionario<int>& indicesComida, const RTree& rtreeComida,
                          const GrafoComida& grafoComida,
                          ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices,
-                         bool verano, bool invierno)
+                         bool verano, bool invierno, bool permitirReproduccion)
 {
     cooldownTeletransporte = std::max(0.0f, cooldownTeletransporte - dt);
     destelloTeletransporte = std::max(0.0f, destelloTeletransporte - dt);
@@ -461,7 +461,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
         }
     }
 
-    if (tieneGen(GenEstatico::MITOSIS) &&
+    if (permitirReproduccion && tieneGen(GenEstatico::MITOSIS) &&
         vida >= genetica.vidaMax * 0.90f && cooldownReproduccion <= 0.0f)
     {
         const int padreId = id;
@@ -495,7 +495,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
         buscarComida(comidas, indicesComida, rtreeComida, grafoComida);
         break;
     case EstadoBichito::BuscandoPareja:
-        if (buscarPareja(poblacion, indices, dt))
+        if (permitirReproduccion && buscarPareja(poblacion, indices, dt))
             return;
         break;
     case EstadoBichito::DePaseo:
