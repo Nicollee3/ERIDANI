@@ -319,27 +319,31 @@ void PantallaCabina::dibujar(sf::RenderTarget& destino)
 
     destino.draw(cabina);
 
-    // Radar animado en el módulo izquierdo
+    // Radar 100% pixel art en el módulo izquierdo
     const float radCx = 103.0f;
     const float radCy = 541.0f;
+    sf::VertexArray radarPx(sf::Quads);
     for (float r : {20.0f, 40.0f})
     {
-        sf::CircleShape circ(r, 16);
-        circ.setOrigin(r, r);
-        circ.setPosition(radCx, radCy);
-        circ.setFillColor(sf::Color::Transparent);
-        circ.setOutlineThickness(1.5f);
-        circ.setOutlineColor(sf::Color(55, 185, 165, 120));
-        destino.draw(circ);
+        const int pasos = static_cast<int>(r * 1.1f);
+        for (int k = 0; k < pasos; ++k)
+        {
+            const float ang = (static_cast<float>(k) / static_cast<float>(pasos)) * 6.283185f;
+            agregarQuad(radarPx, snap(radCx + std::cos(ang) * r, 2.0f),
+                        snap(radCy + std::sin(ang) * r, 2.0f), 2.0f, 2.0f, sf::Color(55, 195, 175, 155));
+        }
     }
-
     const float angRad = tiempo_ * 1.8f;
-    sf::Vertex barrido[2] = {
-        sf::Vertex(sf::Vector2f(radCx, radCy), sf::Color(115, 255, 215)),
-        sf::Vertex(sf::Vector2f(radCx + std::cos(angRad) * 48.0f, radCy + std::sin(angRad) * 48.0f),
-                   sf::Color(115, 255, 215, 40))
-    };
-    destino.draw(barrido, 2, sf::Lines);
+    for (int s = 0; s < 22; ++s)
+    {
+        const float d = static_cast<float>(s) * 2.2f;
+        agregarQuad(radarPx, snap(radCx + std::cos(angRad) * d, 2.0f),
+                    snap(radCy + std::sin(angRad) * d, 2.0f), 2.0f, 2.0f, sf::Color(125, 255, 220, 225));
+    }
+    // Blips de planetas en el radar
+    agregarQuad(radarPx, radCx - 22.0f, radCy - 14.0f, 4.0f, 4.0f, sf::Color(255, 230, 95, 230));
+    agregarQuad(radarPx, radCx + 20.0f, radCy + 12.0f, 4.0f, 4.0f, sf::Color(115, 240, 255, 220));
+    destino.draw(radarPx);
 
     // Astronauta pixel art junto al radar
     const sf::Texture& texAstro = app_.arte().astronauta();

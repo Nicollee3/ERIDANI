@@ -41,9 +41,9 @@ namespace
 
 PantallaMenu::PantallaMenu(Aplicacion& app)
     : Pantalla(app),
-      titulo_(app.recursos(), "EL JUEGO DE LA VIDA", 56,
-              sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 118.0f), Etiqueta::Alineacion::Centro),
-      subtitulo_(app.recursos(), "Misión Orbital  ·  Exoplaneta  ·  Análisis de Bichitos", 18,
+      titulo_(app.recursos(), "ERIDANI", 64,
+              sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 114.0f), Etiqueta::Alineacion::Centro),
+      subtitulo_(app.recursos(), "Año 3472  ·  Misión Bio-Arca  ·  El Gen Portador", 18,
                  sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 174.0f), Etiqueta::Alineacion::Centro),
       ayuda_(app.recursos(), "Mouse o Flechas + Enter para navegar", 15,
              sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 686.0f), Etiqueta::Alineacion::Centro),
