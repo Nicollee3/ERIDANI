@@ -1211,6 +1211,12 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
     recursos.dibujarFondo(destino, "fondos/fondo_" + estacion, sf::Vector2u(250, 180),
     colorFondoEstacion(estacion), sf::Vector2f(0.0f, 0.0f), tamanoMundo);
 
+    // Textura sutil pixel art del terreno planetario (250x180 escalado 4x sin suavizado)
+    const int idxTerreno = climaPlanetaActivo ? static_cast<int>(climaActual.efecto) : 0;
+    recursos.dibujarFondo(destino, "terreno/planeta_" + std::to_string(idxTerreno),
+                          sf::Vector2u(250, 180), sf::Color::Transparent,
+                          sf::Vector2f(0.0f, 0.0f), tamanoMundo);
+
     // Capa atmosférica del planeta (guías geométricas + tinte sobrio debajo de las entidades)
     if (climaPlanetaActivo)
         dibujarAtmosferaPlaneta(destino);
@@ -1228,12 +1234,30 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
         sf::Sprite sprite(tex);
         sprite.setOrigin(tex.getSize().x / 2.0f, tex.getSize().y / 2.0f);
         sprite.setScale(Config::ESCALA_COMIDA, Config::ESCALA_COMIDA);
-        sprite.setPosition(std::round(c.getX()), std::round(c.getY()));
+        const float cx = std::round(c.getX());
+        const float cy = std::round(c.getY());
+        sprite.setPosition(cx, cy);
         destino.draw(sprite);
+
+        // Destello pixel art sutil en la comida dorada rara (prioridad 1)
+        if (c.getPrioridad() == 1 && (static_cast<int>(tiempoVisual * 4.0f + c.getId()) % 3) == 0)
+        {
+            sf::RectangleShape brillo(sf::Vector2f(4.0f, 4.0f));
+            brillo.setPosition(cx + 6.0f, cy - 10.0f);
+            brillo.setFillColor(sf::Color(255, 252, 200, 210));
+            destino.draw(brillo);
+        }
     }
 
     for (int i = 0; i < poblacion.longitud(); ++i) {
         const Bichito& b = poblacion.obtenerRef(i);
+
+        // Sombra pixel art sutil debajo de cada bichito (da profundidad al terreno)
+        sf::RectangleShape sombra(sf::Vector2f(16.0f, 4.0f));
+        sombra.setOrigin(8.0f, 2.0f);
+        sombra.setPosition(std::round(b.getX()), std::round(b.getY() + 11.0f));
+        sombra.setFillColor(sf::Color(4, 8, 16, 85));
+        destino.draw(sombra);
 
         if (b.tieneGen(GenEstatico::VAMPIRISMO))
         {
@@ -1258,14 +1282,17 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
 
         if (b.esPortador())
         {
-            const float pulso = 1.0f + 0.14f * std::sin(tiempoVisual * 5.0f + static_cast<float>(b.getId()));
-            sf::CircleShape auraPort(22.0f * pulso, 12);
-            auraPort.setOrigin(auraPort.getRadius(), auraPort.getRadius());
-            auraPort.setPosition(b.getX(), b.getY());
-            auraPort.setFillColor(sf::Color(255, 225, 75, 75));
-            auraPort.setOutlineThickness(2.0f);
-            auraPort.setOutlineColor(sf::Color(255, 240, 120, 220));
-            destino.draw(auraPort);
+            // Aro 100% pixel art giratorio alrededor del legendario Gen Portador
+            const float radioP = 20.0f + std::sin(tiempoVisual * 5.0f + static_cast<float>(b.getId())) * 2.5f;
+            for (int k = 0; k < 12; ++k)
+            {
+                const float ang = (static_cast<float>(k) / 12.0f) * 6.283185f + tiempoVisual * 2.2f;
+                sf::RectangleShape pxAro(sf::Vector2f(4.0f, 4.0f));
+                pxAro.setPosition(std::floor((b.getX() + std::cos(ang) * radioP) / 4.0f) * 4.0f,
+                                  std::floor((b.getY() + std::sin(ang) * radioP) / 4.0f) * 4.0f);
+                pxAro.setFillColor((k % 2 == 0) ? sf::Color(255, 235, 95, 235) : sf::Color(255, 185, 45, 200));
+                destino.draw(pxAro);
+            }
         }
 
         const sf::Texture& tex = recursos.textura("entidades/bichito", sf::Vector2u(16, 16),
@@ -1322,6 +1349,25 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
     }
 
     dibujarAlertaDesastre(destino, recursos);
+
+    // Marco sutil pixel art tipo visor orbital en las 4 esquinas del mundo
+    {
+        const sf::Color cVisor(95, 225, 215, 115);
+        const float wM = tamanoMundo.x;
+        const float hM = tamanoMundo.y;
+        const float m = 8.0f;
+        const float l = 20.0f;
+        auto barra = [&](float x, float y, float w, float h) {
+            sf::RectangleShape r(sf::Vector2f(w, h));
+            r.setPosition(x, y);
+            r.setFillColor(cVisor);
+            destino.draw(r);
+        };
+        barra(m, m, l, 4.0f);             barra(m, m, 4.0f, l);
+        barra(wM - m - l, m, l, 4.0f);    barra(wM - m - 4.0f, m, 4.0f, l);
+        barra(m, hM - m - 4.0f, l, 4.0f); barra(m, hM - m - l, 4.0f, l);
+        barra(wM - m - l, hM - m - 4.0f, l, 4.0f); barra(wM - m - 4.0f, hM - m - l, 4.0f, l);
+    }
 
     int indiceSeleccionado = -1;
     if (indicesBichitos.buscar(idBichitoSeleccionado, indiceSeleccionado))
