@@ -83,6 +83,9 @@ inline int indiceDeGenHistoria(GenHistoria gen)
 
 inline int costoReplicarGen(GenHistoria gen)
 {
+    if (gen == GenHistoria::Mitosis)
+        return 45;
+
     const float rendimiento = 5.0f * infoDeGenHistoria(gen).multCombustible;
     return static_cast<int>(std::ceil(rendimiento)) + 2;
 }

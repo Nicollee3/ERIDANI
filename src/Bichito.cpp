@@ -531,7 +531,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
     {
         const int padreId = id;
         const int generacionHijo = generacion + 1;
-        const float vidaCompartida = vida * 0.5f;
+        const float vidaCompartida = vida * 0.45f;
         const float clonX = std::max(30.0f, std::min(x + 20.0f, Config::ANCHO_MUNDO - 30.0f));
         const float clonY = std::max(30.0f, std::min(y + 20.0f, Config::ALTO_MUNDO - 30.0f));
         GenesVariables variables = genetica.variables();
@@ -549,7 +549,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
         const float clonTargetY = std::max(30.0f, std::min(clonY + (std::rand() % 80 - 40), Config::ALTO_MUNDO - 30.0f));
         clon.setTarget(clonTargetX, clonTargetY);
         setVida(vidaCompartida);
-        cooldownReproduccion = 14.0f;
+        cooldownReproduccion = 18.0f;
         nacimientos.push_back(clon);
         return;
     }
