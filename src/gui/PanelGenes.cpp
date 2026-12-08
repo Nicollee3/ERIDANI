@@ -77,21 +77,14 @@ namespace
 }
 
 PanelGenes::PanelGenes(GestorRecursos& recursos, MotorGrafico& motor,
-                       std::function<bool(GenEstatico)> genPermitido,
-                       std::function<bool(GenEstatico)> alReplicarGen)
+                       bool mostrarBotonAgregar)
     : selectorAbierto_(false),
+      mostrarBotonAgregar_(mostrarBotonAgregar),
       posicionMouseConocida_(false),
       posicionMouse_(0.0f, 0.0f),
       recursos_(recursos),
-      motor_(motor),
-      genPermitido_(std::move(genPermitido)),
-      alReplicarGen_(std::move(alReplicarGen))
+      motor_(motor)
 {
-}
-
-bool PanelGenes::esGenPermitido(GenEstatico gen) const
-{
-    return !genPermitido_ || genPermitido_(gen);
 }
 
 float PanelGenes::xLogoVisible(GenEstatico gen) const
@@ -165,25 +158,17 @@ bool PanelGenes::procesarEvento(const sf::Event& evento)
     {
         for (std::size_t i = 0; i < GENES.size(); ++i)
         {
-            if (esGenPermitido(GENES[i]) &&
-                contieneLogo(x, y, posicionOpcion(static_cast<int>(i)), radioClic))
+            if (contieneLogo(x, y, posicionOpcion(static_cast<int>(i)), radioClic))
             {
-                bool replicado = false;
-                if (alReplicarGen_)
-                    replicado = alReplicarGen_(GENES[i]);
-                else
-                {
-                    motor_.agregarBichito(GENES[i]);
-                    replicado = true;
-                }
-                if (replicado)
-                    selectorAbierto_ = false;
+                motor_.agregarBichito(GENES[i]);
+                selectorAbierto_ = false;
                 return true;
             }
         }
     }
 
-    if (contieneLogo(x, y, sf::Vector2f(X_MAS, Y_LOGOS), radioClic))
+    if (mostrarBotonAgregar_ &&
+        contieneLogo(x, y, sf::Vector2f(X_MAS, Y_LOGOS), radioClic))
     {
         selectorAbierto_ = !selectorAbierto_;
         return true;
@@ -233,11 +218,14 @@ void PanelGenes::dibujar(sf::RenderTarget& destino) const
         dibujarLogo(destino, gen, centro, RADIO_LOGO, hover);
     }
 
-    const sf::Vector2f centroMas(X_MAS, Y_LOGOS);
-    const bool hoverMas = posicionMouseConocida_ &&
-                          contieneLogo(posicionMouse_.x, posicionMouse_.y,
-                                       centroMas, RADIO_LOGO);
-    dibujarLogo(destino, GenEstatico::NINGUNO, centroMas, RADIO_LOGO, hoverMas);
+    if (mostrarBotonAgregar_)
+    {
+        const sf::Vector2f centroMas(X_MAS, Y_LOGOS);
+        const bool hoverMas = posicionMouseConocida_ &&
+                              contieneLogo(posicionMouse_.x, posicionMouse_.y,
+                                           centroMas, RADIO_LOGO);
+        dibujarLogo(destino, GenEstatico::NINGUNO, centroMas, RADIO_LOGO, hoverMas);
+    }
 
     if (!selectorAbierto_)
         return;
@@ -251,14 +239,13 @@ void PanelGenes::dibujar(sf::RenderTarget& destino) const
 
     for (std::size_t i = 0; i < GENES.size(); ++i)
     {
-        const bool permitido = esGenPermitido(GENES[i]);
         const sf::Vector2f centro = posicionOpcion(static_cast<int>(i));
-        const bool hover = permitido && posicionMouseConocida_ &&
+        const bool hover = posicionMouseConocida_ &&
                            contieneLogo(posicionMouse_.x, posicionMouse_.y, centro, RADIO_LOGO + 2.0f);
-        dibujarLogo(destino, permitido ? GENES[i] : GenEstatico::NINGUNO, centro, 13.0f, hover);
+        dibujarLogo(destino, GENES[i], centro, 13.0f, hover);
 
-        sf::Text nombre = crearTexto(permitido ? nombreGen(GENES[i]) : "Bloqueado", recursos_.fuente(), 8,
-                                     permitido ? sf::Color(220, 230, 242) : sf::Color(110, 120, 138));
+        sf::Text nombre = crearTexto(nombreGen(GENES[i]), recursos_.fuente(), 8,
+                                     sf::Color(220, 230, 242));
         const sf::FloatRect limites = nombre.getLocalBounds();
         nombre.setPosition(centro.x - (limites.left + limites.width * 0.5f),
                            centro.y + 15.0f);

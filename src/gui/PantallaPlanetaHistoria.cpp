@@ -79,11 +79,7 @@ PantallaPlanetaHistoria::PantallaPlanetaHistoria(Aplicacion& app)
       poblacion_(),
     motor_(poblacion_, sf::Vector2f(Config::ANCHO_MUNDO, Config::ALTO_MUNDO),
            &app.historia().registroGenetico()),
-      panelGenes_(app.recursos(), motor_, [this](GenEstatico g) {
-          return app_.historia().tieneGenDescubierto(desdeGenEstatico(g)) &&
-                 motor_.getNumBichitos() <
-                     app_.historia().planetaActualDatos().capacidadMaxima;
-      }, [this](GenEstatico gen) { return replicarGenDesdeMenu(gen); }),
+      panelGenes_(app.recursos(), motor_, false),
       btnPausa_(nullptr),
       btnReplicar_(nullptr),
       btnSoltar_(nullptr),
@@ -313,41 +309,6 @@ void PantallaPlanetaHistoria::replicarGenSeleccionado()
     motor_.agregarBichitoHistoria(g);
     mensajeAviso_ = "Gen " + std::string(infoDeGenHistoria(g).nombre) + " replicado en la colonia";
     tiempoAviso_ = 2.5f;
-}
-
-bool PantallaPlanetaHistoria::replicarGenDesdeMenu(GenEstatico gen)
-{
-    auto& h = app_.historia();
-    if (motor_.getNumBichitos() == 0)
-    {
-        mensajeAviso_ = "Desembarca bichitos de la nave antes de fundar una colonia";
-        tiempoAviso_ = 2.6f;
-        return false;
-    }
-
-    if (motor_.getNumBichitos() >= h.planetaActualDatos().capacidadMaxima)
-    {
-        mensajeAviso_ = "Población máxima alcanzada en este planeta";
-        tiempoAviso_ = 2.6f;
-        return false;
-    }
-
-    if (!h.gastarCombustible(EstadoHistoria::COSTO_REPLICAR_GEN))
-    {
-        mensajeAviso_ = "Necesitas " +
-                        std::to_string(static_cast<int>(EstadoHistoria::COSTO_REPLICAR_GEN)) +
-                        " de fuel para replicar ese gen";
-        tiempoAviso_ = 2.6f;
-        return false;
-    }
-
-    motor_.agregarBichito(gen);
-    mensajeAviso_ = "Gen " + std::string(infoDeGenHistoria(desdeGenEstatico(gen)).nombre) +
-                    " replicado: -" +
-                    std::to_string(static_cast<int>(EstadoHistoria::COSTO_REPLICAR_GEN)) +
-                    " fuel";
-    tiempoAviso_ = 2.5f;
-    return true;
 }
 
 void PantallaPlanetaHistoria::volverANave()

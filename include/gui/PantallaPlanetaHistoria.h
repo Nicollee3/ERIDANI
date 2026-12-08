@@ -37,7 +37,6 @@ private:
     void embarcarBichitos();
     void desembarcarBichitos();
     void replicarGenSeleccionado();
-    bool replicarGenDesdeMenu(GenEstatico gen);
     void volverANave();
     void establecerHerramienta(Herramienta herramienta);
     void alternarSeleccionBichito(int id);
