@@ -35,6 +35,21 @@ void PantallaSimulacion::procesarEvento(const sf::Event& evento)
         }
         if (evento.key.code == sf::Keyboard::Space)
             motor_.setPausa(!motor_.estaPausado());
+        if (evento.key.code == sf::Keyboard::Num1)
+        {
+            motor_.cargarEscenarioCompetencia();
+            return;
+        }
+        if (evento.key.code == sf::Keyboard::Num2)
+        {
+            motor_.cargarEscenarioReproduccion();
+            return;
+        }
+        if (evento.key.code == sf::Keyboard::R)
+        {
+            motor_.cargarSimulacionGeneral();
+            return;
+        }
     }
 
     if (motor_.arbolGeneticoAbierto())

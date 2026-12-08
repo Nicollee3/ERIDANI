@@ -14,6 +14,7 @@
 #define ARREGLO_DINAMICO_H
 
 #include <iostream>
+#include <algorithm>
 #include "Bichito.h"
 #include "Comida.h"
 
@@ -72,7 +73,7 @@ public:
     {
         if (N == tamano)
         {
-            int ntamano = (int)(tamano * aureo);
+            int ntamano = std::max(tamano + 1, static_cast<int>(tamano * aureo));
             T *ndatos = new T[ntamano];
             for (int i = 0; i < tamano; i++)
             {
@@ -180,8 +181,9 @@ public:
     {
         if (i < 0 || i >= N)
         {
-            static T Entidad = detalle::crearEntidad<T>();
-            return Entidad;
+            static T entidad;
+            entidad = detalle::crearEntidad<T>();
+            return entidad;
         }
         return datos[i];
     }

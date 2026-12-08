@@ -78,7 +78,6 @@ public:
     static constexpr int CAPACIDAD_NAVE = 20;
     static constexpr int CARGAS_COMIDA_MAXIMAS = 20;
     static constexpr float SEGUNDOS_POR_CARGA_COMIDA = 3.0f;
-    static constexpr float COSTO_REPLICAR_GEN = 8.0f;
 
     EstadoHistoria();
 
@@ -125,6 +124,7 @@ public:
     std::vector<BichitoGuardado> desembarcar(int maximo);
 
     bool puedeVolverACasa() const;
+    bool sinSalida() const;
     bool misionCompletada() const { return misionCompletada_; }
     void marcarMisionCompletada() { misionCompletada_ = true; }
     RegistroGenetico& registroGenetico() { return registroGenetico_; }

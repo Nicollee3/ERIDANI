@@ -178,6 +178,12 @@ void PantallaMapa::intentarViajarASeleccionado()
         return;
     }
 
+    if (h.bichitosEnNave().empty() && h.planeta(siguienteSalto).colonia.empty())
+    {
+        mensajeAviso_ = "Advertencia: nave vacía y el destino no tiene colonia";
+        tiempoAviso_ = 3.0f;
+    }
+
     h.ejecutarViajeDirecto(siguienteSalto);
 
     DatosTransicion t;

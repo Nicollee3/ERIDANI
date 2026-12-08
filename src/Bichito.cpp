@@ -318,7 +318,8 @@ void Bichito::buscarComida(ArregloDinamico<Comida>& comidas,
 }
 
 bool Bichito::buscarPareja(ArregloDinamico<Bichito>& poblacion,
-                           Diccionario<int>& indices, float dt)
+                           Diccionario<int>& indices,
+                           std::vector<Bichito>& nacimientos, float dt)
 {
     int indicePareja = -1;
     float distanciaMinima = 999999.0f;
@@ -327,7 +328,9 @@ bool Bichito::buscarPareja(ArregloDinamico<Bichito>& poblacion,
         Bichito& otro = poblacion.obtenerRef(i);
         if (otro.id == id || otro.estado != EstadoBichito::BuscandoPareja ||
             otro.cooldownReproduccion > 0.0f ||
-            otro.tieneGen(GenEstatico::MITOSIS))
+            otro.tieneGen(GenEstatico::MITOSIS) ||
+            otro.id == idPadre || otro.id == idMadre ||
+            otro.idPadre == id || otro.idMadre == id)
             continue;
         const float dx = otro.x - x;
         const float dy = otro.y - y;
@@ -339,7 +342,10 @@ bool Bichito::buscarPareja(ArregloDinamico<Bichito>& poblacion,
         }
     }
     if (indicePareja < 0)
+    {
+        pasear();
         return false;
+    }
     Bichito& pareja = poblacion.obtenerRef(indicePareja);
     setTarget(pareja.x, pareja.y);
     if (distanciaMinima > 35.0f)
@@ -349,33 +355,35 @@ bool Bichito::buscarPareja(ArregloDinamico<Bichito>& poblacion,
     }
     tiempoCercaPareja += dt;
     if (tiempoCercaPareja >= 2.0f)
-        return reproducirseCon(pareja, poblacion, indices);
+        return reproducirseCon(pareja, poblacion, indices, nacimientos);
     return false;
 }
 
 bool Bichito::reproducirseCon(Bichito& pareja, ArregloDinamico<Bichito>& poblacion,
-                              Diccionario<int>& indices)
+                              Diccionario<int>& indices,
+                              std::vector<Bichito>& nacimientos)
 {
     const int padreId = id;
     const int madreId = pareja.id;
     const int generacionHijo = std::max(generacion, pareja.generacion) + 1;
-    const float hijoX = (x + pareja.x) * 0.5f;
-    const float hijoY = (y + pareja.y) * 0.5f;
+    const float hijoX = std::max(30.0f, std::min((x + pareja.x) * 0.5f, Config::ANCHO_MUNDO - 30.0f));
+    const float hijoY = std::max(30.0f, std::min((y + pareja.y) * 0.5f, Config::ALTO_MUNDO - 30.0f));
     const int nuevoId = GeneradorId::siguiente();
 
     Genoma genHijo = mezclarGenomas(genetica, pareja.genetica, 1.0f);
     Bichito hijo(nuevoId, 40.0f, hijoX, hijoY, genHijo);
     hijo.setGeneracion(generacionHijo);
     hijo.setPadres(padreId, madreId, false);
-    hijo.setTarget(hijoX + (std::rand() % 100 - 50), hijoY + (std::rand() % 100 - 50));
+    const float hijoTargetX = std::max(30.0f, std::min(hijoX + (std::rand() % 100 - 50), Config::ANCHO_MUNDO - 30.0f));
+    const float hijoTargetY = std::max(30.0f, std::min(hijoY + (std::rand() % 100 - 50), Config::ALTO_MUNDO - 30.0f));
+    hijo.setTarget(hijoTargetX, hijoTargetY);
     cambiarVida(-30.0f);
     pareja.cambiarVida(-30.0f);
     tiempoCercaPareja = 0.0f;
     pareja.tiempoCercaPareja = 0.0f;
     cooldownReproduccion = 10.0f;
     pareja.cooldownReproduccion = 10.0f;
-    poblacion.generar(hijo);
-    indices.insertar(nuevoId, poblacion.longitud() - 1);
+    nacimientos.push_back(hijo);
     return true;
 }
 
@@ -401,7 +409,7 @@ void Bichito::moverHaciaObjetivo(float dt)
     const float distancia = std::sqrt(dx * dx + dy * dy);
     if (tieneGen(GenEstatico::TELETRANSPORTARSE) &&
         cooldownTeletransporte <= 0.0f && distancia > 180.0f &&
-        estado != EstadoBichito::DePaseo)
+        estado != EstadoBichito::DePaseo && vida > 18.0f)
     {
         const float paso = std::min(150.0f, distancia - 25.0f);
         x += dx / distancia * paso;
@@ -428,6 +436,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
                          Diccionario<int>& indicesComida, const RTree& rtreeComida,
                          const GrafoComida& grafoComida,
                          ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices,
+                         std::vector<Bichito>& nacimientos,
                          bool verano, bool invierno, bool permitirReproduccion)
 {
     cooldownTeletransporte = std::max(0.0f, cooldownTeletransporte - dt);
@@ -480,11 +489,12 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
         clon.setGeneracion(generacionHijo);
         clon.setPadres(padreId, -1, true);
         clon.setEdadMaxima(variables.edadMax);
-        clon.setTarget(clonX + (std::rand() % 80 - 40), clonY + (std::rand() % 80 - 40));
+        const float clonTargetX = std::max(30.0f, std::min(clonX + (std::rand() % 80 - 40), Config::ANCHO_MUNDO - 30.0f));
+        const float clonTargetY = std::max(30.0f, std::min(clonY + (std::rand() % 80 - 40), Config::ALTO_MUNDO - 30.0f));
+        clon.setTarget(clonTargetX, clonTargetY);
         setVida(vidaCompartida);
         cooldownReproduccion = 14.0f;
-        poblacion.generar(clon);
-        indices.insertar(nuevoId, poblacion.longitud() - 1);
+        nacimientos.push_back(clon);
         return;
     }
 
@@ -495,7 +505,7 @@ void Bichito::actualizar(float dt, ArregloDinamico<Comida>& comidas,
         buscarComida(comidas, indicesComida, rtreeComida, grafoComida);
         break;
     case EstadoBichito::BuscandoPareja:
-        if (permitirReproduccion && buscarPareja(poblacion, indices, dt))
+        if (permitirReproduccion && buscarPareja(poblacion, indices, nacimientos, dt))
             return;
         break;
     case EstadoBichito::DePaseo:
@@ -520,7 +530,8 @@ void Bichito::buscarPresa(ArregloDinamico<Bichito>& poblacion, Diccionario<int>&
     for (int i = 0; i < poblacion.longitud(); ++i)
     {
         Bichito& posible = poblacion.obtenerRef(i);
-        if (posible.id == id || posible.vida <= 0.0f)
+        if (posible.id == id || posible.vida <= 0.0f ||
+            posible.vida < 20.0f || posible.tieneGen(GenEstatico::INMUNIDAD))
             continue;
         const float dx = posible.x - x;
         const float dy = posible.y - y;

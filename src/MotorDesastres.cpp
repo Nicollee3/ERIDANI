@@ -7,9 +7,6 @@
 
 namespace
 {
-    constexpr double PROBABILIDAD_DESASTRE_POR_SEGUNDO =
-        0.00001; // Promedio: uno cada 100 000 s simulados.
-
     double uniformeAltaPrecision()
     {
         const double base = static_cast<double>(RAND_MAX) + 1.0;
@@ -17,34 +14,15 @@ namespace
         return valor / (base * base);
     }
 
-    bool debeOcurrirDesastreEspontaneo(float dt)
-    {
-        if (dt <= 0.0f)
-            return false;
-
-        const double probabilidad = 1.0 -
-            std::exp(-PROBABILIDAD_DESASTRE_POR_SEGUNDO * static_cast<double>(dt));
-        return uniformeAltaPrecision() < probabilidad;
-    }
-
-    bool debeOcurrirDesastreHistoria(float dt, int poblacion)
-    {
-        if (dt <= 0.0f || poblacion < MotorDesastres::POBLACION_MINIMA_DESASTRE)
-            return false;
-
-        constexpr double PROBABILIDAD_POR_BICHITO_SEGUNDO = 0.000002;
-        const double probabilidad = 1.0 - std::exp(
-            -PROBABILIDAD_POR_BICHITO_SEGUNDO * static_cast<double>(poblacion) *
-            static_cast<double>(dt));
-        return uniformeAltaPrecision() < probabilidad;
-    }
 }
 
 MotorDesastres::MotorDesastres()
     : extractorPerfil(perfilPorDefecto),
       umbralSobrepoblacion(UMBRAL_SOBREPOBLACION),
       objetivoEquilibrio(OBJETIVO_EQUILIBRIO)
-{}
+{
+    tiempoParaSiguiente = 45.0f + uniformeAltaPrecision() * 35.0f;
+}
 
 void MotorDesastres::setExtractorPerfil(ExtractorPerfil extractor)
 {
@@ -80,6 +58,8 @@ void MotorDesastres::reiniciar()
 {
     reaper.vaciar();
     ultimoResultado = ResultadoDesastre{};
+    tiempoParaSiguiente = 45.0f + uniformeAltaPrecision() * 35.0f;
+    cooldownSobrepoblacion = 0.0f;
 }
 
 PerfilReaper MotorDesastres::perfilPorDefecto(const Bichito &bichito)
@@ -90,7 +70,6 @@ PerfilReaper MotorDesastres::perfilPorDefecto(const Bichito &bichito)
     perfil.edad = bichito.getEdadActual();
     perfil.edadMaxima = bichito.getEdadMaxima();
     perfil.inmortal = bichito.tieneGen(GenEstatico::INMORTAL);
-    perfil.enfermo = false;
     perfil.inmune = bichito.tieneGen(GenEstatico::INMUNIDAD);
     return perfil;
 }
@@ -282,6 +261,9 @@ ResultadoDesastre MotorDesastres::ejecutarDesastre(TipoDesastre tipo,
     else
     {
         cantidadObjetivo = impactoDe(tipo);
+        if (poblacion.longitud() < POBLACION_DESASTRES_MAYORES)
+            cantidadObjetivo = std::min(cantidadObjetivo,
+                                        std::max(1, poblacion.longitud() / 3));
     }
 
     resultado.bajasObjetivo = cantidadObjetivo;
@@ -307,14 +289,16 @@ ResultadoDesastre MotorDesastres::ejecutarDesastre(TipoDesastre tipo,
     }
 
     reaper.vaciar();
-    ultimoResultado = resultado;
-
-    std::cout << "[ENTROPÍA] Desastre: " << resultado.nombre
-              << " | Eliminados: " << resultado.bajasReales
-              << "/" << resultado.bajasObjetivo
-              << " (N1:" << resultado.bajasPorNivel[0]
-              << ", N2:" << resultado.bajasPorNivel[1]
-              << ", N3:" << resultado.bajasPorNivel[2] << ")\n";
+    if (resultado.bajasReales > 0)
+    {
+        ultimoResultado = resultado;
+        std::cout << "[ENTROPÍA] Desastre: " << resultado.nombre
+                  << " | Eliminados: " << resultado.bajasReales
+                  << "/" << resultado.bajasObjetivo
+                  << " (N1:" << resultado.bajasPorNivel[0]
+                  << ", N2:" << resultado.bajasPorNivel[1]
+                  << ", N3:" << resultado.bajasPorNivel[2] << ")\n";
+    }
 
     return resultado;
 }
@@ -322,18 +306,30 @@ ResultadoDesastre MotorDesastres::ejecutarDesastre(TipoDesastre tipo,
 bool MotorDesastres::actualizar(float dt, ArregloDinamico<Bichito> &poblacion,
                                 const CallbackEliminar &eliminarPorId)
 {
+    if (cooldownSobrepoblacion > 0.0f)
+        cooldownSobrepoblacion = std::max(0.0f, cooldownSobrepoblacion - dt);
+
     // 1. Prioridad absoluta: controlar sobrepoblación si se supera el límite.
     if (poblacion.longitud() > umbralSobrepoblacion)
     {
-        ejecutarDesastre(TipoDesastre::Sobrepoblacion, poblacion, eliminarPorId);
-        return true;
+        if (cooldownSobrepoblacion > 0.0f)
+            return false;
+        ResultadoDesastre resultado = ejecutarDesastre(TipoDesastre::Sobrepoblacion, poblacion, eliminarPorId);
+        if (resultado.bajasReales > 0)
+        {
+            cooldownSobrepoblacion = 5.0f;
+            return true;
+        }
+        cooldownSobrepoblacion = 5.0f;
+        return false;
     }
 
     // Evitar desastres espontáneos antes de que exista una colonia suficiente.
     if (poblacion.longitud() < POBLACION_MINIMA_DESASTRE)
         return false;
 
-    if (debeOcurrirDesastreEspontaneo(dt))
+    tiempoParaSiguiente -= dt;
+    if (tiempoParaSiguiente <= 0.0f)
     {
         TipoDesastre elegido = TipoDesastre::Ninguno;
         if (!desastresPermitidos.empty())
@@ -345,8 +341,9 @@ bool MotorDesastres::actualizar(float dt, ArregloDinamico<Bichito> &poblacion,
         {
             elegido = elegirDesastreAleatorio(poblacion.longitud());
         }
-        ejecutarDesastre(elegido, poblacion, eliminarPorId);
-        return true;
+        ResultadoDesastre resultado = ejecutarDesastre(elegido, poblacion, eliminarPorId);
+        tiempoParaSiguiente = 45.0f + uniformeAltaPrecision() * 35.0f;
+        return resultado.bajasReales > 0;
     }
 
     return false;
@@ -356,21 +353,27 @@ bool MotorDesastres::actualizarHistoria(float dt, ArregloDinamico<Bichito> &pobl
                                         const CallbackEliminar &eliminarPorId)
 {
     const int cantidadViva = poblacion.longitud();
-    if (!debeOcurrirDesastreHistoria(dt, cantidadViva))
+    if (cantidadViva < POBLACION_MINIMA_DESASTRE)
         return false;
 
-    TipoDesastre elegido = TipoDesastre::Ninguno;
-    if (!desastresPermitidos.empty())
+    tiempoParaSiguiente -= dt;
+    if (tiempoParaSiguiente <= 0.0f)
     {
-        const std::size_t idx = static_cast<std::size_t>(std::rand()) % desastresPermitidos.size();
-        elegido = desastresPermitidos[idx];
+        TipoDesastre elegido = TipoDesastre::Ninguno;
+        if (!desastresPermitidos.empty())
+        {
+            const std::size_t idx = static_cast<std::size_t>(std::rand()) % desastresPermitidos.size();
+            elegido = desastresPermitidos[idx];
+        }
+        else
+        {
+            elegido = elegirDesastreAleatorio(cantidadViva);
+        }
+        ResultadoDesastre resultado = ejecutarDesastre(elegido, poblacion, eliminarPorId);
+        tiempoParaSiguiente = 45.0f + uniformeAltaPrecision() * 35.0f;
+        return resultado.bajasReales > 0;
     }
-    else
-    {
-        elegido = elegirDesastreAleatorio(cantidadViva);
-    }
-    ejecutarDesastre(elegido, poblacion, eliminarPorId);
-    return true;
+    return false;
 }
 
 std::string MotorDesastres::getResumenUltimoDesastre() const

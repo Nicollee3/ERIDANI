@@ -38,7 +38,7 @@ struct Genoma
         : genEstatico1(g1), genEstatico2(g1 != GenEstatico::NINGUNO && g1 == g2
                                            ? GenEstatico::NINGUNO : g2),
           vidaMax(100.0f),
-          velocidad(vel > 0.0f ? vel : 120.0f), metabolismo(1.0f), edadMax(90.0f) {}
+          velocidad(vel > 0.0f ? vel : 120.0f), metabolismo(1.0f), edadMax(240.0f) {}
 
     Genoma(const GenesVariables& variables, GenEstatico g1, GenEstatico g2)
         : genEstatico1(g1), genEstatico2(g1 != GenEstatico::NINGUNO && g1 == g2

@@ -84,9 +84,11 @@ private:
     // NUEVO MÉTODO PRIVADO: Exclusivo para bichitos con el gen Caníbal
     void buscarPresa(ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices);
 
-    bool buscarPareja(ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices, float dt);
+    bool buscarPareja(ArregloDinamico<Bichito>& poblacion, Diccionario<int>& indices,
+                      std::vector<Bichito>& nacimientos, float dt);
     bool reproducirseCon(Bichito& pareja, ArregloDinamico<Bichito>& poblacion,
-                         Diccionario<int>& indices);
+                         Diccionario<int>& indices,
+                         std::vector<Bichito>& nacimientos);
 
 public:
     /*
@@ -192,7 +194,8 @@ public:
     void actualizar(float dt, ArregloDinamico<Comida>& comidas, Diccionario<int>& indicesComida,
                     const RTree& rtreeComida, const GrafoComida& grafoComida,
                     ArregloDinamico<Bichito>& poblacion,
-                    Diccionario<int>& indices, bool verano = false, bool invierno = false,
+                    Diccionario<int>& indices, std::vector<Bichito>& nacimientos,
+                    bool verano = false, bool invierno = false,
                     bool permitirReproduccion = true);
     
     /*

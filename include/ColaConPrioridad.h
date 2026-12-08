@@ -27,7 +27,6 @@ struct PerfilReaper
     float vida = 0.0f;
     float edad = 0.0f;
     float edadMaxima = 100.0f;
-    bool enfermo = false;
     bool inmune = false;
     bool inmortal = false;
 };
@@ -64,7 +63,7 @@ public:
                              (perfil.edad >= perfil.edadMaxima * FRACCION_VIEJO);
 
         // Nivel 1 (índice 0): poca vida, enfermos o viejitos.
-        if (perfil.vida < UMBRAL_POCA_VIDA || perfil.enfermo || esViejo)
+        if (perfil.vida < UMBRAL_POCA_VIDA || esViejo)
             return 0;
 
         // Nivel 3 (índice 2): recién nacidos sanos.
@@ -139,7 +138,7 @@ public:
 struct EntradaVejez
 {
     int id = -1;
-    float tiempoMuerte = 0.0f; // instante global en que edadActual == edadMaxima
+    double tiempoMuerte = 0.0f; // instante global en que edadActual == edadMaxima
     float edadMaxima = 0.0f;
 };
 
@@ -202,7 +201,7 @@ public:
 
     int longitud() const { return static_cast<int>(heap.size()); }
 
-    void insertar(int id, float tiempoMuerte, float edadMaxima)
+    void insertar(int id, double tiempoMuerte, float edadMaxima)
     {
         heap.push_back(EntradaVejez{id, tiempoMuerte, edadMaxima});
         subir(heap.size() - 1);

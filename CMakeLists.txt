@@ -46,6 +46,14 @@ endif()
 
 target_link_libraries(ElJuegoDeLaVida PRIVATE sfml-graphics sfml-window sfml-system)
 
+set(FUENTES_PRUEBA ${FUENTES})
+list(REMOVE_ITEM FUENTES_PRUEBA "${CMAKE_SOURCE_DIR}/src/main.cpp")
+add_executable(PruebaHeadless tests/prueba_headless.cpp ${FUENTES_PRUEBA})
+
+target_compile_definitions(PruebaHeadless PRIVATE SFML_STATIC)
+
+target_link_libraries(PruebaHeadless PRIVATE sfml-graphics sfml-window sfml-system)
+
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/assets)
 add_custom_command(
     TARGET ElJuegoDeLaVida POST_BUILD
@@ -54,3 +62,36 @@ add_custom_command(
             $<TARGET_FILE_DIR:ElJuegoDeLaVida>/assets
     COMMENT "Copiando carpeta assets junto al ejecutable..."
 )
+
+if(WIN32)
+    get_filename_component(COMPILADOR_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+
+    foreach(TARGET_NOMBRE ElJuegoDeLaVida PruebaHeadless)
+        set(RUNTIMES_PACKED
+            "${COMPILADOR_BIN_DIR}/libgcc_s_seh-1.dll"
+            "${COMPILADOR_BIN_DIR}/libstdc++-6.dll"
+            "${COMPILADOR_BIN_DIR}/libwinpthread-1.dll"
+            "C:/msys64/ucrt64/bin/libfreetype-6.dll"
+            "C:/msys64/ucrt64/bin/libbrotlicommon.dll"
+            "C:/msys64/ucrt64/bin/libbrotlidec.dll"
+            "C:/msys64/ucrt64/bin/libbz2-1.dll"
+            "C:/msys64/ucrt64/bin/libharfbuzz-0.dll"
+            "C:/msys64/ucrt64/bin/libpng16-16.dll"
+            "C:/msys64/ucrt64/bin/zlib1.dll"
+            "C:/msys64/ucrt64/bin/libgraphite2.dll"
+            "C:/msys64/ucrt64/bin/libglib-2.0-0.dll"
+            "C:/msys64/ucrt64/bin/libiconv-2.dll"
+            "C:/msys64/ucrt64/bin/libintl-8.dll"
+        )
+        foreach(RUNTIME_ORIGEN ${RUNTIMES_PACKED})
+            if(RUNTIME_ORIGEN)
+                add_custom_command(
+                    TARGET ${TARGET_NOMBRE} POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "${RUNTIME_ORIGEN}"
+                            "$<TARGET_FILE_DIR:${TARGET_NOMBRE}>/"
+                )
+            endif()
+        endforeach()
+    endforeach()
+endif()

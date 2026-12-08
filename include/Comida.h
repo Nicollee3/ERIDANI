@@ -12,6 +12,15 @@
 
 enum class OrigenComida { Pool, Clic, Cadaver };
 
+inline int puntosPorPrioridad(int prioridad)
+{
+    if (prioridad == 1)
+        return 50;
+    if (prioridad == 2)
+        return 30;
+    return 15;
+}
+
 class Comida
 {
 private:

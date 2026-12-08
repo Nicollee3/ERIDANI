@@ -68,7 +68,7 @@ public:
     /*
 - @brief Avanza circularmente a la siguiente estación del año.
      */
-    void siguiente_estación()
+    void siguiente_estacion()
     {
         if (esVacia()) return;
         frente = (frente + 1) % capacidad;

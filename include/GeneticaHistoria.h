@@ -6,6 +6,7 @@
 #ifndef GENETICA_HISTORIA_H
 #define GENETICA_HISTORIA_H
 
+#include <cmath>
 #include <SFML/Graphics/Color.hpp>
 #include "Genoma.h"
 
@@ -78,6 +79,12 @@ inline int indiceDeGenHistoria(GenHistoria gen)
 {
     const int v = static_cast<int>(gen);
     return (v >= 1 && v <= NUM_GENES_HISTORIA) ? (v - 1) : -1;
+}
+
+inline int costoReplicarGen(GenHistoria gen)
+{
+    const float rendimiento = 5.0f * infoDeGenHistoria(gen).multCombustible;
+    return static_cast<int>(std::ceil(rendimiento)) + 2;
 }
 
 inline GenHistoria desdeGenEstatico(GenEstatico g)

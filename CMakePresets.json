@@ -5,9 +5,22 @@
             "name": "default",
             "displayName": "El Juego de la Vida",
             "generator": "MinGW Makefiles",
-            "binaryDir": "${sourceDir}/out/build",
-            "environment": {
-                "PATH": "C:/mingw64/bin;C:/msys64/ucrt64/bin;$penv{PATH}"
+            "binaryDir": "${sourceDir}/out/build"
+        },
+        {
+            "name": "release",
+            "displayName": "El Juego de la Vida - Release",
+            "binaryDir": "${sourceDir}/out/release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
+            "name": "debug",
+            "displayName": "El Juego de la Vida - Debug",
+            "binaryDir": "${sourceDir}/out/debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
             }
         }
     ],
@@ -15,6 +28,16 @@
         {
             "name": "default",
             "configurePreset": "default",
+            "configuration": "Debug"
+        },
+        {
+            "name": "release",
+            "configurePreset": "release",
+            "configuration": "Release"
+        },
+        {
+            "name": "debug",
+            "configurePreset": "debug",
             "configuration": "Debug"
         }
     ]

@@ -32,8 +32,28 @@ namespace Config
 
     // ---------- Rutas (relativas a la carpeta del .exe) ----------
     inline const std::string RUTA_FUENTE = "assets/fonts/Monocraft.ttf";
-    inline const std::string RUTA_FUENTE_RESPALDO = "C:/Windows/Fonts/arial.ttf"; // solo si falta la anterior
+    inline const std::string RUTA_FUENTE_RESPALDO =
+#if defined(_WIN32)
+        "C:/Windows/Fonts/arial.ttf";
+#else
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+#endif
     inline const std::string RUTA_TEXTURAS = "assets/textures/";
+}
+
+namespace Balance
+{
+    inline constexpr float ANIOS_POR_SEGUNDO = 0.75f;
+    inline constexpr float FACTOR_DESGASTE_NORMAL = 0.60f;
+    inline constexpr float FACTOR_DESGASTE_CLIMA = 0.90f;
+    inline constexpr float VIDA_INICIAL_DEFAULT = 90.0f;
+    inline constexpr float EDAD_MAXIMA_DEFAULT = 240.0f;
+
+    inline constexpr float INTERVALO_COMIDA_BASE = 0.48f;
+    inline constexpr float INTERVALO_COMIDA_PRIMAVERA = 0.32f;
+    inline constexpr float INTERVALO_COMIDA_VERANO = 0.48f;
+    inline constexpr float INTERVALO_COMIDA_OTONO = 0.80f;
+    inline constexpr float INTERVALO_COMIDA_INVIERNO = 1.20f;
 }
 
 #endif

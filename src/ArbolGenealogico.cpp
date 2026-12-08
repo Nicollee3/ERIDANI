@@ -67,7 +67,7 @@ void ArbolLinajeGen::registrarPortador(int id, int idPadre, int idMadre,
     else if (madre == padre)
         madre = nullptr;
 
-    if (padre == nullptr && (estaBloqueado() || permitirFundadorAdicional))
+    if (padre == nullptr && estaBloqueado() && !permitirFundadorAdicional)
         std::cerr << "Aviso: bichito #" << id
                   << " no encontro padre en el arbol y se registra como raiz adicional."
                   << std::endl;

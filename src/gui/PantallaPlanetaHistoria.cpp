@@ -157,7 +157,7 @@ PantallaPlanetaHistoria::PantallaPlanetaHistoria(Aplicacion& app)
     btnAlmacen->setColorTinte(sf::Color(200, 165, 255));
     botones_.emplace_back(btnAlmacen);
 
-    btnReplicar_ = new Boton(app.recursos(), "Replicar Gen (-8 fuel)", sf::Vector2f(CX, 392.0f),
+    btnReplicar_ = new Boton(app.recursos(), "Replicar Gen", sf::Vector2f(CX, 392.0f),
                              [this] { replicarGenSeleccionado(); },
                              "ui/boton_h_replicar", tamAncho);
     btnReplicar_->setColorTinte(sf::Color(255, 215, 105));
@@ -299,9 +299,10 @@ void PantallaPlanetaHistoria::replicarGenSeleccionado()
         return;
     }
 
-    if (!h.gastarCombustible(EstadoHistoria::COSTO_REPLICAR_GEN))
+    const int costo = costoReplicarGen(g);
+    if (!h.gastarCombustible(static_cast<float>(costo)))
     {
-        mensajeAviso_ = "Necesitas 8 de combustible para replicar un gen";
+        mensajeAviso_ = "Necesitas " + std::to_string(costo) + " de combustible para replicar un gen";
         tiempoAviso_ = 2.6f;
         return;
     }
@@ -444,6 +445,11 @@ void PantallaPlanetaHistoria::actualizar(float dt)
     const GenHistoria gSel = h.genSeleccionadoReplicar();
     etGenSel_.setTexto(std::string("Gen activo: ") +
                        (gSel == GenHistoria::Ninguno ? "Ninguno" : infoDeGenHistoria(gSel).nombre));
+    if (gSel != GenHistoria::Ninguno)
+        btnReplicar_->setTexto("Replicar (-" +
+                               std::to_string(costoReplicarGen(gSel)) + " fuel)");
+    else
+        btnReplicar_->setTexto("Replicar Gen");
 
     std::ostringstream ossSeleccion;
     if (herramienta_ == Herramienta::ConvertirFuel)

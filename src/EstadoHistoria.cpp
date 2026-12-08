@@ -372,6 +372,27 @@ void EstadoHistoria::actualizarCargasComida(float dt)
         temporizadorCargaComida_ = 0.0f;
 }
 
+bool EstadoHistoria::sinSalida() const
+{
+    for (const auto& planeta : planetas_)
+        if (!planeta.colonia.empty())
+            return false;
+
+    if (!bichitosEnNave_.empty())
+        return false;
+
+    int costoMinimo = 999999;
+    for (int destino = 0; destino < NUM_PLANETAS; ++destino)
+    {
+        if (destino == planetaActual_)
+            continue;
+        AristaRuta arista;
+        if (grafo_.obtenerArista(planetaActual_, destino, arista))
+            costoMinimo = std::min(costoMinimo, arista.costoCombustible);
+    }
+    return costoMinimo != 999999 && combustible_ + 0.001f < static_cast<float>(costoMinimo);
+}
+
 bool EstadoHistoria::puedeViajarDirecto(int destino, AristaRuta* aristaOut) const
 {
     AristaRuta arista;

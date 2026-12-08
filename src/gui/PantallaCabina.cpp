@@ -42,6 +42,7 @@ PantallaCabina::PantallaCabina(Aplicacion& app)
     : Pantalla(app),
       tiempo_(0.0f),
       btnVolverACasa_(nullptr),
+      btnReiniciar_(nullptr),
       tiempoAviso_(0.0f),
       titulo_(app.recursos(), "PUENTE DE MANDO · NAVE BIO-ARCA", 22,
               sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 70.0f), Etiqueta::Alineacion::Centro),
@@ -125,6 +126,17 @@ PantallaCabina::PantallaCabina(Aplicacion& app)
     }, "ui/boton_historia_menu", sf::Vector2u(54, 10));
     btnMenu->setColorTinte(sf::Color(180, 200, 225));
     botones_.emplace_back(btnMenu);
+
+    btnReiniciar_ = new Boton(app.recursos(), "Reiniciar partida",
+        sf::Vector2f(cx + 136.0f, 646.0f), [this] {
+            app_.historia().reiniciar();
+            app_.historia().inicializarColoniaTerraNova(app_.ajustes().bichitosIniciales);
+            mensajeAviso_ = "Nueva partida iniciada";
+            tiempoAviso_ = 2.6f;
+        }, "ui/boton_historia_menu", sf::Vector2u(54, 10));
+    btnReiniciar_->setColorTinte(sf::Color(255, 120, 120));
+    btnReiniciar_->setHabilitado(false);
+    botones_.emplace_back(btnReiniciar_);
 }
 
 void PantallaCabina::procesarEvento(const sf::Event& evento)
@@ -176,6 +188,20 @@ void PantallaCabina::actualizar(float dt)
         btnVolverACasa_->setColorTinte(sf::Color(255, 225, 85));
     else
         btnVolverACasa_->setColorTinte(sf::Color(135, 145, 165));
+
+    if (h.sinSalida())
+    {
+        btnReiniciar_->setHabilitado(true);
+        if (tiempoAviso_ <= 0.0f)
+        {
+            mensajeAviso_ = "Callejón sin salida: no quedan bichitos ni combustible suficiente";
+            tiempoAviso_ = 3.2f;
+        }
+    }
+    else
+    {
+        btnReiniciar_->setHabilitado(false);
+    }
 }
 
 void PantallaCabina::dibujar(sf::RenderTarget& destino)

@@ -31,6 +31,7 @@ private:
     std::vector<Estrella> estrellas_;
     std::vector<std::unique_ptr<Boton>> botones_;
     Boton* btnVolverACasa_;
+    Boton* btnReiniciar_;
     std::string mensajeAviso_;
     float tiempoAviso_;
 

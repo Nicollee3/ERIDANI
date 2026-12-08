@@ -59,24 +59,48 @@ PantallaMenu::PantallaMenu(Aplicacion& app)
     const float paso = 68.0f;
     const sf::Vector2u tamBoton(84, 14); // 336x56 px
 
-    botones_.push_back(std::make_unique<Boton>(app.recursos(), "Modo Historia",
-        sf::Vector2f(cx, y0), [this] { app_.irA(EstadoApp::CabinaNave); },
-        "ui/boton_menu_principal", tamBoton));
-    botones_.back()->setColorTinte(sf::Color(115, 240, 210));
+    const bool progresoHistoria =
+        app.historia().planetasVisitados() > 1 ||
+        app.historia().combustible() != 65.0f ||
+        !app.historia().bichitosEnNave().empty();
 
+    if (progresoHistoria)
+    {
+        botones_.push_back(std::make_unique<Boton>(app.recursos(), "Continuar",
+            sf::Vector2f(cx, y0), [this] { app_.irA(EstadoApp::CabinaNave); },
+            "ui/boton_menu_principal", tamBoton));
+        botones_.back()->setColorTinte(sf::Color(115, 240, 210));
+
+        botones_.push_back(std::make_unique<Boton>(app.recursos(), "Nueva partida",
+            sf::Vector2f(cx, y0 + paso), [this] {
+                app_.historia().reiniciar();
+                app_.historia().inicializarColoniaTerraNova(app_.ajustes().bichitosIniciales);
+                app_.irA(EstadoApp::CabinaNave);
+            }, "ui/boton_menu_principal", tamBoton));
+        botones_.back()->setColorTinte(sf::Color(255, 150, 150));
+    }
+    else
+    {
+        botones_.push_back(std::make_unique<Boton>(app.recursos(), "Modo Historia",
+            sf::Vector2f(cx, y0), [this] { app_.irA(EstadoApp::CabinaNave); },
+            "ui/boton_menu_principal", tamBoton));
+        botones_.back()->setColorTinte(sf::Color(115, 240, 210));
+    }
+
+    const float ySandbox = progresoHistoria ? y0 + 2 * paso : y0 + paso;
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Modo Sandbox",
-        sf::Vector2f(cx, y0 + paso), [this] { app_.irA(EstadoApp::Simulacion); },
+        sf::Vector2f(cx, ySandbox), [this] { app_.irA(EstadoApp::Simulacion); },
         "ui/boton_menu_principal", tamBoton));
     botones_.back()->setColorTinte(sf::Color(150, 205, 255));
 
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Opciones",
-        sf::Vector2f(cx, y0 + 2 * paso), [this] { app_.irA(EstadoApp::Opciones); },
+        sf::Vector2f(cx, ySandbox + paso), [this] { app_.irA(EstadoApp::Opciones); },
         "ui/boton_menu_principal", tamBoton));
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Créditos",
-        sf::Vector2f(cx, y0 + 3 * paso), [this] { app_.irA(EstadoApp::Creditos); },
+        sf::Vector2f(cx, ySandbox + 2 * paso), [this] { app_.irA(EstadoApp::Creditos); },
         "ui/boton_menu_principal", tamBoton));
     botones_.push_back(std::make_unique<Boton>(app.recursos(), "Salir",
-        sf::Vector2f(cx, y0 + 4 * paso), [this] { app_.irA(EstadoApp::Salir); },
+        sf::Vector2f(cx, ySandbox + 3 * paso), [this] { app_.irA(EstadoApp::Salir); },
         "ui/boton_menu_principal", tamBoton));
 
     inicializarFondoAnimado();

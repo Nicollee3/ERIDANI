@@ -161,6 +161,8 @@ private:
     int umbralSobrepoblacion;
     int objetivoEquilibrio;
     std::vector<TipoDesastre> desastresPermitidos;
+    float tiempoParaSiguiente = 45.0f;
+    float cooldownSobrepoblacion = 0.0f;
 
     void poblarColaReaper(ArregloDinamico<Bichito> &poblacion, bool priorizarMasViejos);
 };

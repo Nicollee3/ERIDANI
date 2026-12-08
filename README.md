@@ -15,8 +15,15 @@ sigue funcionando aunque cambie el nombre o la ubicación de la carpeta.
 ## Genes estáticos y mutaciones
 
 - Los fundadores empiezan sin genes estáticos.
-- Cada descendiente tiene un `5%` de probabilidad de mutar a un gen estático que
-  todavía no haya aparecido en la simulación.
+- Los fundadores empiezan sin genes estáticos. Cada descendiente puede heredar
+  los genes variables de sus padres y presentar variaciones pequeñas al nacer;
+  los genes reales se descubren al aparecer en la población y el gen nativo del
+  planeta puede añadirse cada `35 s` simulados.
+
+- **Terra Nova** comienza con hasta `20` bichitos; los primeros tres fundadores
+  tienen el gen de Inmunidad y el resto comienza sin genes estáticos.
+- El menú ofrece **Continuar** y **Nueva partida** cuando ya existe progreso en
+  el Modo Historia.
 - El primer portador de cada gen inicia su linaje en el árbol genealógico y
   bloquea nuevas mutaciones independientes de ese gen. Sus descendientes sí
   pueden heredarlo.
@@ -31,7 +38,7 @@ Cada vez que un bichito muere (por cualquiera de las 3 causas) se elimina del `A
    - Aplica para **todos** los bichitos, **incluidos los inmortales** (es la única forma en que un inmortal puede morir).
 
 2. **Muerte por Vejez (`edadActual >= edadMaxima`) — Min-Heap (`ColaPrioridadVejez`):**
-   - Cada bichito tiene `edadActual` (avanza a `2.5 años/s`) y `edadMaxima` predestinada por su linaje (`20` a `400` años; los hijos heredan el promedio de sus padres con `±15%` de variación).
+   - Cada bichito tiene `edadActual` (avanza a `0.75 años/s`) y `edadMaxima` predestinada por su linaje (`20` a `300` años; los fundadores usan `240` por defecto).
    - Al nacer un bichito mortal se inserta en una **Cola con Prioridad (Min-Heap)** ordenada por el instante exacto en que cumplirá su `edadMaxima` (`O(log n)`).
    - Cada frame se revisa la raíz en **O(1)**: si ya cumplió su edad máxima, se extrae (`O(log n)`), deja comida y muere en O(1) con *swap-and-pop*. Los inmortales no entran a esta cola.
 

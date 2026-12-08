@@ -30,18 +30,18 @@ private:
     RTree rtreeComida;
     GrafoComida grafoComida;
     bool grafoSucio = true;
+    bool mostrarGrafoComida = true;
     ArregloDinamico<Bichito>& poblacion;
     ArregloDinamico<Comida> comidasActivas;
     Diccionario<int> indicesBichitos;
     Diccionario<int> indicesComida;
-    Cola<int> colaEliminacion;
     ColaPrioridadVejez colaVejez;
     RegistroGenetico registroGeneticoLocal;
     RegistroGenetico* registroGenetico;
     PanelGenetica panelGenetica;
     ColaCircular estaciones;
     MotorDesastres motorDesastres;
-    float tiempoSimulacion;
+    double tiempoSimulacion;
     int muertesHambre;
     int muertesVejez;
     std::array<int, 10> bolsaComida;
@@ -97,8 +97,6 @@ private:
     void procesarEscenarioCompetencia(float dt);
     void procesarEscenarioReproduccion(float dt);
     void procesarSimulacionGeneral(float dt);
-    void encolarCondenados();
-    void procesarColaEliminacion(int elementosPendientes);
     void registrarEnColaVejez(const Bichito& bichito);
     void registrarEnArbolGenealogico(const Bichito& bichito,
                                      bool permitirFundadorAdicional = false);
