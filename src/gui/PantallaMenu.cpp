@@ -41,8 +41,6 @@ namespace
 
 PantallaMenu::PantallaMenu(Aplicacion& app)
     : Pantalla(app),
-      titulo_(app.recursos(), "ERIDANI", 64,
-              sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 114.0f), Etiqueta::Alineacion::Centro),
       subtitulo_(app.recursos(), "Año 3472  ·  Misión Bio-Arca  ·  El Gen Portador", 18,
                  sf::Vector2f(Config::ANCHO_VENTANA / 2.0f, 174.0f), Etiqueta::Alineacion::Centro),
       ayuda_(app.recursos(), "Mouse o Flechas + Enter para navegar", 15,
@@ -50,9 +48,19 @@ PantallaMenu::PantallaMenu(Aplicacion& app)
       tiempo_(0.0f),
       enfocado_(-1)
 {
-    titulo_.setColor(sf::Color(235, 250, 255));
     subtitulo_.setColor(sf::Color(115, 225, 200));
     ayuda_.setColor(sf::Color(165, 185, 205));
+
+    const sf::Texture& tituloTextura =
+        app.recursos().textura("ui/ERIDANI",
+                               sf::Vector2u(186, 24),
+                               sf::Color(235, 250, 255),
+                               Forma::Plano);
+    titulo_.setTexture(tituloTextura);
+    titulo_.setOrigin(static_cast<float>(tituloTextura.getSize().x) / 2.0f,
+                      static_cast<float>(tituloTextura.getSize().y) / 2.0f);
+    titulo_.setScale(4.0f, 4.0f);
+    titulo_.setPosition(Config::ANCHO_VENTANA / 2.0f, 90.0f);
 
     const float cx = Config::ANCHO_VENTANA / 2.0f;
     const float y0 = 282.0f;
@@ -188,7 +196,7 @@ void PantallaMenu::actualizar(float dt)
 
     // Movimiento flotante sutil del título (en pasos pixelados)
     const float offsetY = snap(std::sin(tiempo_ * 2.0f) * 4.5f, 2.0f);
-    titulo_.setPosicion(sf::Vector2f(ancho / 2.0f, 114.0f + offsetY));
+    titulo_.setPosition(ancho / 2.0f, 90.0f + offsetY);
 }
 
 void PantallaMenu::dibujar(sf::RenderTarget& destino)
@@ -450,7 +458,7 @@ void PantallaMenu::dibujar(sf::RenderTarget& destino)
     }
 
     // 9. Textos y botones (misma estructura y posiciones principales)
-    titulo_.dibujar(destino);
+    destino.draw(titulo_);
     subtitulo_.dibujar(destino);
     for (const auto& b : botones_)
         b->dibujar(destino);

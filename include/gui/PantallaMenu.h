@@ -39,7 +39,7 @@ private:
     void actualizarFoco();
     void inicializarFondoAnimado();
 
-    Etiqueta titulo_;
+    sf::Sprite titulo_;
     Etiqueta subtitulo_;
     Etiqueta ayuda_;
     std::vector<std::unique_ptr<Boton>> botones_;
