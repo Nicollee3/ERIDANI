@@ -390,17 +390,22 @@ void PantallaMenu::dibujar(sf::RenderTarget& destino)
     linea.setFillColor(sf::Color(80, 220, 195, 175));
     destino.draw(linea);
 
-    // 7. Tarjeta central semitransparente para los botones (misma posición principal)
-    const sf::Vector2f tamTarjeta(430.0f, 386.0f);
+    // 7. Tarjeta central semitransparente para los botones
+    const bool progresoHistoria =
+        app_.historia().planetasVisitados() > 1 ||
+        app_.historia().combustible() != 65.0f ||
+        !app_.historia().bichitosEnNave().empty();
+    const sf::Vector2f tamTarjeta(430.0f, progresoHistoria ? 440.0f : 386.0f);
+    const float centroTarjetaY = progresoHistoria ? 446.0f : 426.0f;
     sf::RectangleShape sombraTarjeta(tamTarjeta);
     sombraTarjeta.setOrigin(tamTarjeta.x / 2.0f, tamTarjeta.y / 2.0f);
-    sombraTarjeta.setPosition(cx + 8.0f, 434.0f);
+    sombraTarjeta.setPosition(cx + 8.0f, centroTarjetaY + 8.0f);
     sombraTarjeta.setFillColor(sf::Color(0, 0, 0, 105));
     destino.draw(sombraTarjeta);
 
     sf::RectangleShape tarjeta(tamTarjeta);
     tarjeta.setOrigin(tamTarjeta.x / 2.0f, tamTarjeta.y / 2.0f);
-    tarjeta.setPosition(cx, 426.0f);
+    tarjeta.setPosition(cx, centroTarjetaY);
     tarjeta.setFillColor(sf::Color(13, 21, 36, 215));
     tarjeta.setOutlineThickness(3.0f);
     tarjeta.setOutlineColor(sf::Color(75, 205, 195, 165));
@@ -410,8 +415,8 @@ void PantallaMenu::dibujar(sf::RenderTarget& destino)
     sf::VertexArray visor(sf::Quads);
     const float leftT = cx - tamTarjeta.x * 0.5f;
     const float rightT = cx + tamTarjeta.x * 0.5f;
-    const float topT = 426.0f - tamTarjeta.y * 0.5f;
-    const float botT = 426.0f + tamTarjeta.y * 0.5f;
+    const float topT = centroTarjetaY - tamTarjeta.y * 0.5f;
+    const float botT = centroTarjetaY + tamTarjeta.y * 0.5f;
     const sf::Color cEsquina(110, 245, 220, 235);
     // Superior izquierda / derecha
     agregarQuad(visor, leftT - 4.0f, topT - 4.0f, 20.0f, 4.0f, cEsquina);
