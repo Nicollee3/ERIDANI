@@ -218,11 +218,74 @@ void Bichito::buscarComida(ArregloDinamico<Comida>& comidas,
         rutaDijkstra.erase(rutaDijkstra.begin());
     }
 
+    // Reevaluar el objetivo actual mientras el bichito sigue una ruta.
+    // Una comida de prioridad superior reemplaza el objetivo; ante igual prioridad,
+    // reemplaza el objetivo si está más cerca del bichito.
+    if (!rutaDijkstra.empty())
+    {
+        const int idObjetivoActual = rutaDijkstra.back();
+        int idxObjetivo = -1;
+
+        if (indicesComida.buscar(idObjetivoActual, idxObjetivo))
+        {
+            Comida& objetivoActual = comidas.obtenerRef(idxObjetivo);
+            if (objetivoActual.isActiva())
+            {
+                int idMejorObjetivo = idObjetivoActual;
+                int prioridadMejor = objetivoActual.getPrioridad();
+                float distanciaActual = std::sqrt(
+                    (objetivoActual.getX() - x) * (objetivoActual.getX() - x) +
+                    (objetivoActual.getY() - y) * (objetivoActual.getY() - y));
+                float distanciaMejor = distanciaActual;
+
+                const std::vector<int> idsCercanos =
+                    rtreeComida.buscarCercanas(x, y, RANGO_DETECCION_COMIDA);
+
+                for (int idComida : idsCercanos)
+                {
+                    int idx = -1;
+                    if (!indicesComida.buscar(idComida, idx))
+                        continue;
+
+                    Comida& candidata = comidas.obtenerRef(idx);
+                    if (!candidata.isActiva())
+                        continue;
+
+                    const float dx = candidata.getX() - x;
+                    const float dy = candidata.getY() - y;
+                    const float distancia = std::sqrt(dx * dx + dy * dy);
+                    if (distancia > RANGO_DETECCION_COMIDA)
+                        continue;
+
+                    const int prioridad = candidata.getPrioridad();
+                    const bool esMejorPrioridad = prioridad < prioridadMejor;
+                    const bool esMasCercana =
+                        prioridad == prioridadMejor && distancia < distanciaMejor;
+
+                    if (esMejorPrioridad || esMasCercana)
+                    {
+                        idMejorObjetivo = candidata.getId();
+                        prioridadMejor = prioridad;
+                        distanciaMejor = distancia;
+                    }
+                }
+
+                if (idMejorObjetivo != idObjetivoActual)
+                {
+                    rutaDijkstra.clear();
+                }
+            }
+        }
+    }
+
     // Si no hay ruta activa, localizar entrada con el R-Tree y trazar camino con Dijkstra
     if (rutaDijkstra.empty())
     {
         int idEntrada = -1;
-        float minDist = RANGO_DETECCION_COMIDA;
+        int idObjetivo = -1;
+        float distanciaEntrada = RANGO_DETECCION_COMIDA;
+        int mejorPrioridad = 4;
+        float distanciaObjetivo = RANGO_DETECCION_COMIDA;
         const std::vector<int> idsCercanos = rtreeComida.buscarCercanas(x, y, RANGO_DETECCION_COMIDA);
 
         for (int idComida : idsCercanos)
@@ -237,10 +300,22 @@ void Bichito::buscarComida(ArregloDinamico<Comida>& comidas,
             const float dx = comida.getX() - x;
             const float dy = comida.getY() - y;
             const float distancia = std::sqrt(dx * dx + dy * dy);
-            if (distancia < minDist)
+            if (distancia > RANGO_DETECCION_COMIDA)
+                continue;
+
+            if (distancia < distanciaEntrada)
             {
-                minDist = distancia;
+                distanciaEntrada = distancia;
                 idEntrada = idComida;
+            }
+
+            const int prioridad = comida.getPrioridad();
+            if (prioridad < mejorPrioridad ||
+                (prioridad == mejorPrioridad && distancia < distanciaObjetivo))
+            {
+                mejorPrioridad = prioridad;
+                distanciaObjetivo = distancia;
+                idObjetivo = idComida;
             }
         }
 
@@ -253,25 +328,6 @@ void Bichito::buscarComida(ArregloDinamico<Comida>& comidas,
             }
             pasear();
             return;
-        }
-
-        // Buscar la comida especial (prioridad 1) más cercana para usarla como destino en el grafo
-        int idObjetivo = idEntrada;
-        float mejorDistEspecial = 999999.0f;
-        for (int i = 0; i < comidas.longitud(); ++i)
-        {
-            const Comida& c = comidas.obtenerRef(i);
-            if (!c.isActiva() || c.getPrioridad() != 1)
-                continue;
-
-            const float dx = c.getX() - x;
-            const float dy = c.getY() - y;
-            const float dist = std::sqrt(dx * dx + dy * dy);
-            if (dist < mejorDistEspecial)
-            {
-                mejorDistEspecial = dist;
-                idObjetivo = c.getId();
-            }
         }
 
         rutaDijkstra = grafoComida.dijkstra(idEntrada, idObjetivo);
