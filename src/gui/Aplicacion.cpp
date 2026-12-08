@@ -14,7 +14,7 @@
 
 Aplicacion::Aplicacion()
     : ventana_(sf::VideoMode(Config::ANCHO_VENTANA, Config::ALTO_VENTANA),
-               "Simulador de Vida 2D",
+               "ERIDANI · El Gen Portador",
                sf::Style::Titlebar | sf::Style::Close), // sin botón de maximizar: tamaño fijo
       estado_(EstadoApp::Menu),
       pendiente_(EstadoApp::Menu)

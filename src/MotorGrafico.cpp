@@ -1211,6 +1211,12 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
     recursos.dibujarFondo(destino, "fondos/fondo_" + estacion, sf::Vector2u(250, 180),
     colorFondoEstacion(estacion), sf::Vector2f(0.0f, 0.0f), tamanoMundo);
 
+    // Textura sutil pixel art del terreno planetario (250x180 escalado 4x sin suavizado)
+    const int idxTerreno = climaPlanetaActivo ? static_cast<int>(climaActual.efecto) : 0;
+    recursos.dibujarFondo(destino, "terreno/planeta_" + std::to_string(idxTerreno),
+                          sf::Vector2u(250, 180), sf::Color::Transparent,
+                          sf::Vector2f(0.0f, 0.0f), tamanoMundo);
+
     // Capa atmosférica del planeta (guías geométricas + tinte sobrio debajo de las entidades)
     if (climaPlanetaActivo)
         dibujarAtmosferaPlaneta(destino);
@@ -1228,12 +1234,30 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
         sf::Sprite sprite(tex);
         sprite.setOrigin(tex.getSize().x / 2.0f, tex.getSize().y / 2.0f);
         sprite.setScale(Config::ESCALA_COMIDA, Config::ESCALA_COMIDA);
-        sprite.setPosition(std::round(c.getX()), std::round(c.getY()));
+        const float cx = std::round(c.getX());
+        const float cy = std::round(c.getY());
+        sprite.setPosition(cx, cy);
         destino.draw(sprite);
+
+        // Destello pixel art sutil en la comida dorada rara (prioridad 1)
+        if (c.getPrioridad() == 1 && (static_cast<int>(tiempoVisual * 4.0f + c.getId()) % 3) == 0)
+        {
+            sf::RectangleShape brillo(sf::Vector2f(4.0f, 4.0f));
+            brillo.setPosition(cx + 6.0f, cy - 10.0f);
+            brillo.setFillColor(sf::Color(255, 252, 200, 210));
+            destino.draw(brillo);
+        }
     }
 
     for (int i = 0; i < poblacion.longitud(); ++i) {
         const Bichito& b = poblacion.obtenerRef(i);
+
+        // Sombra pixel art sutil debajo de cada bichito (da profundidad al terreno)
+        sf::RectangleShape sombra(sf::Vector2f(16.0f, 4.0f));
+        sombra.setOrigin(8.0f, 2.0f);
+        sombra.setPosition(std::round(b.getX()), std::round(b.getY() + 11.0f));
+        sombra.setFillColor(sf::Color(4, 8, 16, 85));
+        destino.draw(sombra);
 
         if (b.tieneGen(GenEstatico::VAMPIRISMO))
         {
@@ -1258,14 +1282,17 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
 
         if (b.esPortador())
         {
-            const float pulso = 1.0f + 0.14f * std::sin(tiempoVisual * 5.0f + static_cast<float>(b.getId()));
-            sf::CircleShape auraPort(22.0f * pulso, 12);
-            auraPort.setOrigin(auraPort.getRadius(), auraPort.getRadius());
-            auraPort.setPosition(b.getX(), b.getY());
-            auraPort.setFillColor(sf::Color(255, 225, 75, 75));
-            auraPort.setOutlineThickness(2.0f);
-            auraPort.setOutlineColor(sf::Color(255, 240, 120, 220));
-            destino.draw(auraPort);
+            // Aro 100% pixel art giratorio alrededor del legendario Gen Portador
+            const float radioP = 20.0f + std::sin(tiempoVisual * 5.0f + static_cast<float>(b.getId())) * 2.5f;
+            for (int k = 0; k < 12; ++k)
+            {
+                const float ang = (static_cast<float>(k) / 12.0f) * 6.283185f + tiempoVisual * 2.2f;
+                sf::RectangleShape pxAro(sf::Vector2f(4.0f, 4.0f));
+                pxAro.setPosition(std::floor((b.getX() + std::cos(ang) * radioP) / 4.0f) * 4.0f,
+                                  std::floor((b.getY() + std::sin(ang) * radioP) / 4.0f) * 4.0f);
+                pxAro.setFillColor((k % 2 == 0) ? sf::Color(255, 235, 95, 235) : sf::Color(255, 185, 45, 200));
+                destino.draw(pxAro);
+            }
         }
 
         const sf::Texture& tex = recursos.textura("entidades/bichito", sf::Vector2u(16, 16),
@@ -1322,6 +1349,25 @@ void MotorGrafico::dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,
     }
 
     dibujarAlertaDesastre(destino, recursos);
+
+    // Marco sutil pixel art tipo visor orbital en las 4 esquinas del mundo
+    {
+        const sf::Color cVisor(95, 225, 215, 115);
+        const float wM = tamanoMundo.x;
+        const float hM = tamanoMundo.y;
+        const float m = 8.0f;
+        const float l = 20.0f;
+        auto barra = [&](float x, float y, float w, float h) {
+            sf::RectangleShape r(sf::Vector2f(w, h));
+            r.setPosition(x, y);
+            r.setFillColor(cVisor);
+            destino.draw(r);
+        };
+        barra(m, m, l, 4.0f);             barra(m, m, 4.0f, l);
+        barra(wM - m - l, m, l, 4.0f);    barra(wM - m - 4.0f, m, 4.0f, l);
+        barra(m, hM - m - 4.0f, l, 4.0f); barra(m, hM - m - l, 4.0f, l);
+        barra(wM - m - l, hM - m - 4.0f, l, 4.0f); barra(wM - m - 4.0f, hM - m - l, 4.0f, l);
+    }
 
     int indiceSeleccionado = -1;
     if (indicesBichitos.buscar(idBichitoSeleccionado, indiceSeleccionado))
@@ -1380,7 +1426,7 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
     const sf::Uint8 alphaTexto = static_cast<sf::Uint8>(255.0f * factorAlpha);
 
     const std::string encabezadoStr = (alertaDesastre.tipo == TipoDesastre::Sobrepoblacion)
-                                          ? "¡LA PARCA EQUILIBRA LA POBLACIÓN!"
+                                          ? "¡ENTROPÍA EQUILIBRA LA POBLACIÓN!"
                                           : "¡DESASTRE NATURAL!";
     sf::Text txtEncabezado(utf8(encabezadoStr), recursos.fuente(), 18);
     txtEncabezado.setFillColor(sf::Color(acento.r, acento.g, acento.b, alphaTexto));
@@ -1418,7 +1464,7 @@ void MotorGrafico::dibujarAlertaDesastre(sf::RenderTarget& destino, GestorRecurs
     case TipoDesastre::MicroSingularidad:  bajasStr = "LA MICRO-SINGULARIDAD ABSORBIÓ A " + nStr + " BICHITOS"; break;
     case TipoDesastre::LluviaCometas:      bajasStr = "LA LLUVIA DE COMETAS IMPACTÓ A " + nStr + " BICHITOS"; break;
     case TipoDesastre::Sobrepoblacion:
-    default:                               bajasStr = "LA PARCA ELIMINÓ " + nStr + " BICHITOS"; break;
+    default:                               bajasStr = "ENTROPÍA ELIMINÓ " + nStr + " BICHITOS"; break;
     }
 
     sf::Text txtBajas(utf8(bajasStr), recursos.fuente(), 18);
@@ -2363,37 +2409,105 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         return;
     }
 
+    // Helper local: dibuja un anillo 100% pixelado (sin círculos suaves)
+    auto dibujarAnilloOndaPixel = [&](float cx, float cy, float radio, float px, sf::Color color) {
+        const int pasos = std::max(16, static_cast<int>(radio * 0.45f));
+        for (int s = 0; s < pasos; ++s)
+        {
+            const float ang = (static_cast<float>(s) / static_cast<float>(pasos)) * 6.283185f;
+            const float x = snap(cx + std::cos(ang) * radio, px);
+            const float y = snap(cy + std::sin(ang) * radio, px);
+            agregarQuad(quads, x, y, px, px, color);
+        }
+    };
+
     if (alertaDesastre.tipo == TipoDesastre::EclipseCosmico)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(12, 8, 28, static_cast<sf::Uint8>(155.0f * fade)));
-        destino.draw(quads);
+                    sf::Color(10, 6, 26, static_cast<sf::Uint8>(165.0f * fade)));
 
-        const float cx = tamanoMundo.x / 2.0f;
-        sf::CircleShape corona(64.0f, 24);
-        corona.setOrigin(64.0f, 64.0f);
-        corona.setPosition(cx, 152.0f);
-        corona.setFillColor(sf::Color(8, 6, 18, static_cast<sf::Uint8>(240.0f * fade)));
-        corona.setOutlineThickness(8.0f);
-        corona.setOutlineColor(sf::Color(255, 200, 95, static_cast<sf::Uint8>(215.0f * fade)));
-        destino.draw(corona);
+        // Estrellas pixel art apareciendo durante el eclipse
+        for (int i = 0; i < 36; ++i)
+        {
+            const float sx = snap(static_cast<float>((i * 131 + 24) % static_cast<int>(tamanoMundo.x - 16)), 4.0f);
+            const float sy = snap(static_cast<float>((i * 89 + 20) % static_cast<int>(tamanoMundo.y - 16)), 4.0f);
+            const sf::Uint8 aE = static_cast<sf::Uint8>((130.0f + 90.0f * std::sin(t * 4.0f + i)) * fade);
+            agregarQuad(quads, sx, sy, 4.0f, 4.0f, sf::Color(220, 235, 255, aE));
+        }
+
+        // Sol eclipsado 100% pixel art con corona dorada pulsante
+        static const char* const ECLIPSE_A[15] = {
+            ".......4.......",
+            "....3..3..3....",
+            "...3.22222.3...",
+            "..32233333223..",
+            ".3231111111323.",
+            "..23111111132..",
+            "..23111111132..",
+            "432311111113234",
+            "..23111111132..",
+            "..23111111132..",
+            ".3231111111323.",
+            "..32233333223..",
+            "...3.22222.3...",
+            "....3..3..3....",
+            ".......4......."
+        };
+        static const char* const ECLIPSE_B[15] = {
+            ".......3.......",
+            "..4.2..2..2.4..",
+            "...232222232...",
+            "..23233333232..",
+            ".2331111111332.",
+            "..23111111132..",
+            "..23111111132..",
+            "322311111113223",
+            "..23111111132..",
+            "..23111111132..",
+            ".2331111111332.",
+            "..23233333232..",
+            "...232222232...",
+            "..4.2..2..2.4..",
+            ".......3......."
+        };
+        const sf::Uint8 a = static_cast<sf::Uint8>(248.0f * fade);
+        const sf::Color palEclipse[4] = {
+            sf::Color(8, 6, 18, a),        // 1 disco lunar oscuro
+            sf::Color(245, 145, 45, a),    // 2 corona naranja
+            sf::Color(255, 215, 95, a),    // 3 corona dorada
+            sf::Color(255, 250, 200, a)    // 4 destello estelar
+        };
+        const bool frameB = (static_cast<int>(t * 5.0f) % 2) == 1;
+        dibujarMatriz(quads, tamanoMundo.x / 2.0f, 150.0f, 8.0f, frameB ? ECLIPSE_B : ECLIPSE_A, 15, 15, palEclipse);
+        destino.draw(quads);
         return;
     }
 
     if (alertaDesastre.tipo == TipoDesastre::SismoTectonico)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(95, 58, 30, static_cast<sf::Uint8>(75.0f * fade)));
+                    sf::Color(92, 54, 28, static_cast<sf::Uint8>(82.0f * fade)));
+        const float shake = snap(std::sin(t * 36.0f) * 8.0f, 4.0f);
         for (int g = 0; g < 6; ++g)
         {
-            const float gx = 90.0f + g * 165.0f;
-            for (int seg = 0; seg < 14; ++seg)
+            const float gx = 88.0f + g * 168.0f;
+            for (int seg = 0; seg < 15; ++seg)
             {
-                const float x = snap(gx + std::sin(seg * 1.4f + g) * 24.0f + std::sin(t * 32.0f) * 6.0f, 4.0f);
-                const float y = static_cast<float>(seg) * 52.0f;
-                agregarQuad(quads, x, y, 10.0f, 48.0f, sf::Color(28, 18, 12, static_cast<sf::Uint8>(210.0f * fade)));
-                agregarQuad(quads, x + 4.0f, y, 4.0f, 48.0f, sf::Color(255, 145, 55, static_cast<sf::Uint8>(145.0f * fade)));
+                const float x = snap(gx + std::sin(seg * 1.35f + g) * 28.0f + shake, 4.0f);
+                const float y = static_cast<float>(seg) * 48.0f;
+                agregarQuad(quads, x - 4.0f, y, 16.0f, 48.0f, sf::Color(32, 20, 14, static_cast<sf::Uint8>(215.0f * fade)));
+                agregarQuad(quads, x, y, 8.0f, 48.0f, sf::Color(235, 115, 35, static_cast<sf::Uint8>(180.0f * fade)));
+                agregarQuad(quads, x + 2.0f, y, 4.0f, 48.0f, sf::Color(255, 215, 85, static_cast<sf::Uint8>(160.0f * fade)));
             }
+        }
+        // Rocas pixel art saltando por el temblor
+        for (int r = 0; r < 22; ++r)
+        {
+            const float rx = snap(static_cast<float>((r * 93 + 30) % static_cast<int>(tamanoMundo.x - 40)), 4.0f);
+            const float salto = std::abs(std::sin(t * 7.0f + r * 0.9f)) * 42.0f;
+            const float ry = snap(static_cast<float>((r * 137 + 80) % static_cast<int>(tamanoMundo.y - 60)) - salto, 4.0f);
+            agregarQuad(quads, rx, ry, 12.0f, 12.0f, sf::Color(150, 108, 76, static_cast<sf::Uint8>(225.0f * fade)));
+            agregarQuad(quads, rx, ry, 8.0f, 4.0f, sf::Color(205, 165, 120, static_cast<sf::Uint8>(225.0f * fade)));
         }
         destino.draw(quads);
         return;
@@ -2401,14 +2515,23 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
 
     if (alertaDesastre.tipo == TipoDesastre::TsunamiAbisal)
     {
-        const float frente = std::fmod(t * 520.0f, tamanoMundo.x + 260.0f) - 120.0f;
-        agregarQuad(quads, 0.0f, 0.0f, std::max(0.0f, frente), tamanoMundo.y,
-                    sf::Color(22, 125, 175, static_cast<sf::Uint8>(105.0f * fade)));
-        for (int y = 0; y < static_cast<int>(tamanoMundo.y); y += 24)
+        const float frente = snap(std::fmod(t * 500.0f, tamanoMundo.x + 280.0f) - 120.0f, 4.0f);
+        if (frente > 0.0f)
         {
-            const float xEspuma = snap(frente + std::sin(y * 0.06f + t * 8.0f) * 18.0f, 4.0f);
-            agregarQuad(quads, xEspuma - 16.0f, static_cast<float>(y), 24.0f, 20.0f,
-                        sf::Color(185, 248, 255, static_cast<sf::Uint8>(215.0f * fade)));
+            agregarQuad(quads, 0.0f, 0.0f, frente, tamanoMundo.y,
+                        sf::Color(16, 98, 152, static_cast<sf::Uint8>(115.0f * fade)));
+            agregarQuad(quads, std::max(0.0f, frente - 56.0f), 0.0f, 56.0f, tamanoMundo.y,
+                        sf::Color(35, 168, 212, static_cast<sf::Uint8>(165.0f * fade)));
+        }
+        // Cresta de espuma pixel art escalonada + burbujas
+        for (int y = 0; y < static_cast<int>(tamanoMundo.y); y += 16)
+        {
+            const float onda = snap(std::sin(y * 0.055f + t * 9.0f) * 20.0f, 4.0f);
+            const float xEsp = frente + onda;
+            agregarQuad(quads, xEsp - 20.0f, static_cast<float>(y), 24.0f, 16.0f,
+                        sf::Color(195, 250, 255, static_cast<sf::Uint8>(235.0f * fade)));
+            agregarQuad(quads, xEsp + 4.0f, static_cast<float>(y) + 4.0f, 8.0f, 8.0f,
+                        sf::Color(240, 255, 255, static_cast<sf::Uint8>(220.0f * fade)));
         }
         destino.draw(quads);
         return;
@@ -2417,12 +2540,16 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     if (alertaDesastre.tipo == TipoDesastre::TormentaArenaSolar)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(195, 125, 35, static_cast<sf::Uint8>(92.0f * fade)));
-        for (int i = 0; i < 42; ++i)
+                    sf::Color(195, 118, 32, static_cast<sf::Uint8>(96.0f * fade)));
+        // Bandas de viento solar y granos de arena pixel art
+        for (int i = 0; i < 56; ++i)
         {
-            const float x = snap(std::fmod(t * (420.0f + (i % 5) * 80.0f) + i * 71.0f, tamanoMundo.x), 4.0f);
-            const float y = snap(static_cast<float>((i * 43) % static_cast<int>(tamanoMundo.y)), 4.0f);
-            agregarQuad(quads, x, y, 36.0f, 6.0f, sf::Color(255, 210, 105, static_cast<sf::Uint8>(175.0f * fade)));
+            const float vel = 460.0f + (i % 5) * 95.0f;
+            const float x = snap(std::fmod(t * vel + i * 73.0f, tamanoMundo.x + 80.0f) - 40.0f, 4.0f);
+            const float y = snap(static_cast<float>((i * 41) % static_cast<int>(tamanoMundo.y)) + std::sin(t * 6.0f + i) * 10.0f, 4.0f);
+            const float wR = (i % 3 == 0) ? 48.0f : 24.0f;
+            agregarQuad(quads, x, y, wR, 4.0f, sf::Color(255, 215, 110, static_cast<sf::Uint8>(195.0f * fade)));
+            agregarQuad(quads, x + 8.0f, y + 4.0f, wR * 0.5f, 4.0f, sf::Color(235, 155, 55, static_cast<sf::Uint8>(155.0f * fade)));
         }
         destino.draw(quads);
         return;
@@ -2431,13 +2558,23 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     if (alertaDesastre.tipo == TipoDesastre::LluviaMagma)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(165, 32, 16, static_cast<sf::Uint8>(92.0f * fade)));
-        for (int i = 0; i < 34; ++i)
+                    sf::Color(145, 24, 14, static_cast<sf::Uint8>(96.0f * fade)));
+        // Gotas de magma 100% pixel art cayendo con núcleo dorado + charcos incandescentes
+        for (int i = 0; i < 36; ++i)
         {
-            const float x = snap(static_cast<float>((i * 97 + 20) % static_cast<int>(tamanoMundo.x)), 4.0f);
-            const float y = snap(std::fmod(t * (280.0f + (i % 4) * 65.0f) + i * 53.0f, tamanoMundo.y), 4.0f);
-            agregarQuad(quads, x, y, 8.0f, 16.0f, sf::Color(255, 95, 25, static_cast<sf::Uint8>(220.0f * fade)));
-            agregarQuad(quads, x + 2.0f, y + 6.0f, 4.0f, 8.0f, sf::Color(255, 225, 75, static_cast<sf::Uint8>(235.0f * fade)));
+            const float x = snap(static_cast<float>((i * 97 + 16) % static_cast<int>(tamanoMundo.x - 16)), 4.0f);
+            const float y = snap(std::fmod(t * (290.0f + (i % 4) * 70.0f) + i * 53.0f, tamanoMundo.y), 4.0f);
+            agregarQuad(quads, x + 4.0f, y - 8.0f, 4.0f, 8.0f, sf::Color(255, 80, 20, static_cast<sf::Uint8>(175.0f * fade)));
+            agregarQuad(quads, x, y, 12.0f, 12.0f, sf::Color(245, 78, 22, static_cast<sf::Uint8>(235.0f * fade)));
+            agregarQuad(quads, x + 4.0f, y + 4.0f, 4.0f, 8.0f, sf::Color(255, 235, 95, static_cast<sf::Uint8>(245.0f * fade)));
+        }
+        // Cráteres ardientes en la parte inferior
+        for (int c = 0; c < 12; ++c)
+        {
+            const float cx = snap(40.0f + c * 82.0f, 4.0f);
+            const float cy = snap(tamanoMundo.y - 24.0f - (c % 3) * 16.0f, 4.0f);
+            agregarQuad(quads, cx, cy, 24.0f, 8.0f, sf::Color(255, 115, 25, static_cast<sf::Uint8>(195.0f * fade)));
+            agregarQuad(quads, cx + 4.0f, cy, 16.0f, 4.0f, sf::Color(255, 230, 85, static_cast<sf::Uint8>(215.0f * fade)));
         }
         destino.draw(quads);
         return;
@@ -2446,12 +2583,25 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     if (alertaDesastre.tipo == TipoDesastre::VentiscaCriogenica)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(95, 195, 240, static_cast<sf::Uint8>(90.0f * fade)));
-        for (int i = 0; i < 48; ++i)
+                    sf::Color(80, 185, 235, static_cast<sf::Uint8>(92.0f * fade)));
+        // Marco de escarcha pixel art en los bordes de la pantalla
+        for (int i = 0; i < 40; ++i)
         {
-            const float x = snap(tamanoMundo.x - std::fmod(t * 460.0f + i * 67.0f, tamanoMundo.x + 40.0f), 4.0f);
-            const float y = snap(std::fmod(t * 210.0f + i * 41.0f, tamanoMundo.y), 4.0f);
-            agregarQuad(quads, x, y, 12.0f, 4.0f, sf::Color(225, 250, 255, static_cast<sf::Uint8>(220.0f * fade)));
+            const float d = static_cast<float>((i * 7) % 24) + 12.0f;
+            agregarQuad(quads, i * 26.0f, 0.0f, 26.0f, d, sf::Color(200, 245, 255, static_cast<sf::Uint8>(120.0f * fade)));
+            agregarQuad(quads, i * 26.0f, tamanoMundo.y - d, 26.0f, d, sf::Color(200, 245, 255, static_cast<sf::Uint8>(120.0f * fade)));
+        }
+        // Copos / cristales de hielo en cruz pixel art
+        for (int i = 0; i < 40; ++i)
+        {
+            const float x = snap(tamanoMundo.x - std::fmod(t * 440.0f + i * 67.0f, tamanoMundo.x + 40.0f), 4.0f);
+            const float y = snap(std::fmod(t * 220.0f + i * 43.0f, tamanoMundo.y), 4.0f);
+            const sf::Color cHielo(230, 252, 255, static_cast<sf::Uint8>(230.0f * fade));
+            agregarQuad(quads, x, y, 4.0f, 4.0f, cHielo);
+            agregarQuad(quads, x - 4.0f, y, 4.0f, 4.0f, cHielo);
+            agregarQuad(quads, x + 4.0f, y, 4.0f, 4.0f, cHielo);
+            agregarQuad(quads, x, y - 4.0f, 4.0f, 4.0f, cHielo);
+            agregarQuad(quads, x, y + 4.0f, 4.0f, 4.0f, cHielo);
         }
         destino.draw(quads);
         return;
@@ -2460,11 +2610,18 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     if (alertaDesastre.tipo == TipoDesastre::TormentaMagnetica)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(28, 130, 185, static_cast<sf::Uint8>(75.0f * fade)));
-        for (int i = 0; i < 7; ++i)
+                    sf::Color(18, 95, 148, static_cast<sf::Uint8>(82.0f * fade)));
+        // Cortinas de aurora boreal pixel art + rayos zigzag eléctricos
+        for (int i = 0; i < 8; ++i)
         {
-            const float rx = snap(std::fmod(i * 155.0f + t * 145.0f, tamanoMundo.x), 4.0f);
-            agregarQuad(quads, rx, 0.0f, 8.0f, tamanoMundo.y, sf::Color(125, 250, 255, static_cast<sf::Uint8>(145.0f * fade)));
+            const float baseX = snap(std::fmod(i * 135.0f + t * 110.0f, tamanoMundo.x), 4.0f);
+            for (int seg = 0; seg < 18; ++seg)
+            {
+                const float zig = snap(std::sin(seg * 1.7f + t * 14.0f + i) * 16.0f, 4.0f);
+                const float y = static_cast<float>(seg) * 40.0f;
+                agregarQuad(quads, baseX + zig - 4.0f, y, 16.0f, 40.0f, sf::Color(65, 225, 235, static_cast<sf::Uint8>(75.0f * fade)));
+                agregarQuad(quads, baseX + zig, y, 4.0f, 40.0f, sf::Color(215, 255, 255, static_cast<sf::Uint8>(220.0f * fade)));
+            }
         }
         destino.draw(quads);
         return;
@@ -2473,13 +2630,18 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
     if (alertaDesastre.tipo == TipoDesastre::CaidaAnillos)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(85, 42, 135, static_cast<sf::Uint8>(75.0f * fade)));
+                    sf::Color(72, 34, 125, static_cast<sf::Uint8>(82.0f * fade)));
+        // Cristales romboidales pixel art cayendo desde los anillos del planeta
         for (int i = 0; i < 28; ++i)
         {
             const float x = snap(std::fmod(i * 89.0f + t * 240.0f, tamanoMundo.x), 4.0f);
             const float y = snap(std::fmod(i * 61.0f + t * 340.0f, tamanoMundo.y), 4.0f);
-            agregarQuad(quads, x, y, 12.0f, 12.0f, sf::Color(215, 165, 255, static_cast<sf::Uint8>(225.0f * fade)));
-            agregarQuad(quads, x + 4.0f, y + 4.0f, 4.0f, 4.0f, sf::Color(255, 245, 255, static_cast<sf::Uint8>(240.0f * fade)));
+            const sf::Color c1(195, 130, 255, static_cast<sf::Uint8>(235.0f * fade));
+            const sf::Color c2(250, 235, 255, static_cast<sf::Uint8>(245.0f * fade));
+            agregarQuad(quads, x, y - 8.0f, 4.0f, 4.0f, c1);
+            agregarQuad(quads, x - 4.0f, y - 4.0f, 12.0f, 8.0f, c1);
+            agregarQuad(quads, x, y + 4.0f, 4.0f, 4.0f, c1);
+            agregarQuad(quads, x, y - 4.0f, 4.0f, 4.0f, c2);
         }
         destino.draw(quads);
         return;
@@ -2491,66 +2653,87 @@ void MotorGrafico::dibujarAnimacionDesastre(sf::RenderTarget& destino) const
         const bool superN = (alertaDesastre.tipo == TipoDesastre::PulsoSupernova);
         const float cx = tamanoMundo.x / 2.0f;
         const float cy = tamanoMundo.y / 2.0f;
-        if (superN && t < 0.75f)
+        if (superN && t < 0.85f)
         {
             agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                        sf::Color(255, 245, 195, static_cast<sf::Uint8>(180.0f * (1.0f - t / 0.75f))));
-            destino.draw(quads);
+                        sf::Color(255, 245, 195, static_cast<sf::Uint8>(195.0f * (1.0f - t / 0.85f))));
         }
-        for (int i = 0; i < 4; ++i)
+        // Ondas expansivas 100% pixel art (anillos hechos con píxeles cuadrados)
+        for (int i = 0; i < 5; ++i)
         {
-            const float r = std::fmod(t * 340.0f + i * 145.0f, 580.0f);
-            sf::CircleShape anillo(r, 24);
-            anillo.setOrigin(r, r);
-            anillo.setPosition(cx, cy);
-            anillo.setFillColor(sf::Color::Transparent);
-            anillo.setOutlineThickness(superN ? 8.0f : 6.0f);
-            anillo.setOutlineColor(superN ? sf::Color(255, 215, 75, static_cast<sf::Uint8>(195.0f * fade))
-                                          : sf::Color(190, 110, 255, static_cast<sf::Uint8>(175.0f * fade)));
-            destino.draw(anillo);
+            const float r = std::fmod(t * 340.0f + i * 125.0f, 600.0f);
+            const sf::Color col = superN
+                                      ? ((i % 2 == 0) ? sf::Color(255, 225, 85, static_cast<sf::Uint8>(220.0f * fade))
+                                                      : sf::Color(255, 125, 215, static_cast<sf::Uint8>(195.0f * fade)))
+                                      : ((i % 2 == 0) ? sf::Color(195, 115, 255, static_cast<sf::Uint8>(215.0f * fade))
+                                                      : sf::Color(115, 225, 255, static_cast<sf::Uint8>(180.0f * fade)));
+            dibujarAnilloOndaPixel(cx, cy, r, 8.0f, col);
         }
+        destino.draw(quads);
         return;
     }
 
     if (alertaDesastre.tipo == TipoDesastre::MicroSingularidad)
     {
         const float cx = tamanoMundo.x / 2.0f;
-        const float cy = 165.0f;
+        const float cy = 156.0f;
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(22, 8, 36, static_cast<sf::Uint8>(120.0f * fade)));
-        for (int i = 0; i < 24; ++i)
-        {
-            const float ang = t * 4.5f + i * 0.52f;
-            const float rad = 36.0f + std::fmod(180.0f - t * 90.0f + i * 19.0f, 180.0f);
-            agregarQuad(quads, snap(cx + std::cos(ang) * rad, 4.0f), snap(cy + std::sin(ang) * rad * 0.55f, 4.0f),
-                        6.0f, 6.0f, sf::Color(245, 125, 255, static_cast<sf::Uint8>(215.0f * fade)));
-        }
-        destino.draw(quads);
+                    sf::Color(18, 6, 32, static_cast<sf::Uint8>(135.0f * fade)));
 
-        sf::CircleShape hoyo(42.0f, 20);
-        hoyo.setOrigin(42.0f, 42.0f);
-        hoyo.setPosition(cx, cy);
-        hoyo.setFillColor(sf::Color(6, 4, 14, static_cast<sf::Uint8>(248.0f * fade)));
-        hoyo.setOutlineThickness(6.0f);
-        hoyo.setOutlineColor(sf::Color(255, 170, 55, static_cast<sf::Uint8>(225.0f * fade)));
-        destino.draw(hoyo);
+        // Espiral de partículas absorbidas en pixel art
+        for (int i = 0; i < 36; ++i)
+        {
+            const float ang = t * 5.0f + i * 0.48f;
+            const float rad = 32.0f + std::fmod(210.0f - t * 110.0f + i * 17.0f, 210.0f);
+            const sf::Color cPart = (i % 2 == 0) ? sf::Color(245, 125, 255, static_cast<sf::Uint8>(225.0f * fade))
+                                                 : sf::Color(255, 195, 75, static_cast<sf::Uint8>(225.0f * fade));
+            agregarQuad(quads, snap(cx + std::cos(ang) * rad, 4.0f), snap(cy + std::sin(ang) * rad * 0.55f, 4.0f),
+                        6.0f, 6.0f, cPart);
+        }
+
+        // Agujero negro 100% pixel art con disco de acreción animado
+        static const char* const SINGULARIDAD[13] = {
+            "....33333....",
+            "..332222233..",
+            ".32211111223.",
+            "3211111111123",
+            "4421111111244",
+            "4442111112444",
+            "3211111111123",
+            "3211111111123",
+            ".32211111223.",
+            "..332222233..",
+            "....33333....",
+            ".............",
+            "............."
+        };
+        const sf::Uint8 a = static_cast<sf::Uint8>(250.0f * fade);
+        const sf::Color palSing[4] = {
+            sf::Color(6, 4, 14, a),        // 1 horizonte de sucesos
+            sf::Color(255, 155, 45, a),    // 2 anillo naranja
+            sf::Color(190, 75, 245, a),    // 3 halo púrpura
+            sf::Color(255, 235, 125, a)    // 4 disco de acreción brillante
+        };
+        dibujarMatriz(quads, cx, cy, 8.0f, SINGULARIDAD, 13, 13, palSing);
+        destino.draw(quads);
         return;
     }
 
     if (alertaDesastre.tipo == TipoDesastre::LluviaCometas)
     {
         agregarQuad(quads, 0.0f, 0.0f, tamanoMundo.x, tamanoMundo.y,
-                    sf::Color(10, 26, 52, static_cast<sf::Uint8>(85.0f * fade)));
-        for (int i = 0; i < 16; ++i)
+                    sf::Color(8, 22, 48, static_cast<sf::Uint8>(92.0f * fade)));
+        for (int i = 0; i < 18; ++i)
         {
-            const float x = snap(tamanoMundo.x - std::fmod(t * 480.0f + i * 97.0f, tamanoMundo.x + 120.0f), 4.0f);
-            const float y = snap(std::fmod(t * 280.0f + i * 67.0f, tamanoMundo.y), 4.0f);
-            for (int c = 0; c < 6; ++c)
+            const float x = snap(tamanoMundo.x - std::fmod(t * 480.0f + i * 97.0f, tamanoMundo.x + 140.0f), 4.0f);
+            const float y = snap(std::fmod(t * 270.0f + i * 67.0f, tamanoMundo.y), 4.0f);
+            for (int c = 1; c <= 7; ++c)
             {
-                const sf::Uint8 aCola = static_cast<sf::Uint8>(std::max(0, 225 - c * 36) * fade);
-                agregarQuad(quads, x + c * 10.0f, y - c * 6.0f, 8.0f, 8.0f, sf::Color(115, 240, 255, aCola));
+                const sf::Uint8 aCola = static_cast<sf::Uint8>(std::max(0, 235 - c * 30) * fade);
+                agregarQuad(quads, x + c * 8.0f, y - c * 4.0f, 8.0f, 8.0f, sf::Color(95, 235, 255, aCola));
             }
-            agregarQuad(quads, x, y, 10.0f, 10.0f, sf::Color(240, 252, 255, static_cast<sf::Uint8>(245.0f * fade)));
+            agregarQuad(quads, x - 4.0f, y - 4.0f, 12.0f, 12.0f, sf::Color(150, 248, 255, static_cast<sf::Uint8>(240.0f * fade)));
+            agregarQuad(quads, x, y, 8.0f, 8.0f, sf::Color(255, 255, 255, static_cast<sf::Uint8>(250.0f * fade)));
         }
         destino.draw(quads);
         return;

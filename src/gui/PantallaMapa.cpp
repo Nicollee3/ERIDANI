@@ -368,14 +368,18 @@ void PantallaMapa::dibujar(sf::RenderTarget& destino)
 
         if (esSel || esActual)
         {
-            const float pulso = 1.0f + 0.08f * std::sin(tiempo_ * 5.0f);
-            sf::CircleShape anillo(34.0f * pulso, 16);
-            anillo.setOrigin(anillo.getRadius(), anillo.getRadius());
-            anillo.setPosition(p.posMapa);
-            anillo.setFillColor(sf::Color::Transparent);
-            anillo.setOutlineThickness(esSel ? 3.0f : 2.0f);
-            anillo.setOutlineColor(esSel ? sf::Color(255, 225, 85) : sf::Color(90, 245, 210));
-            destino.draw(anillo);
+            const float radio = 34.0f + std::sin(tiempo_ * 5.0f) * 2.5f;
+            const sf::Color cAnillo = esSel ? sf::Color(255, 225, 85) : sf::Color(90, 245, 210);
+            const int pasos = 24;
+            for (int k = 0; k < pasos; ++k)
+            {
+                const float ang = (static_cast<float>(k) / static_cast<float>(pasos)) * 6.283185f + tiempo_ * 0.8f;
+                sf::RectangleShape pxAnillo(sf::Vector2f(4.0f, 4.0f));
+                pxAnillo.setPosition(std::floor((p.posMapa.x + std::cos(ang) * radio) / 4.0f) * 4.0f,
+                                     std::floor((p.posMapa.y + std::sin(ang) * radio) / 4.0f) * 4.0f);
+                pxAnillo.setFillColor(cAnillo);
+                destino.draw(pxAnillo);
+            }
         }
 
         const sf::Texture& tex = app_.arte().planeta(i);

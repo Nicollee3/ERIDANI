@@ -309,7 +309,7 @@ ResultadoDesastre MotorDesastres::ejecutarDesastre(TipoDesastre tipo,
     reaper.vaciar();
     ultimoResultado = resultado;
 
-    std::cout << "[LA PARCA] Desastre: " << resultado.nombre
+    std::cout << "[ENTROPÍA] Desastre: " << resultado.nombre
               << " | Eliminados: " << resultado.bajasReales
               << "/" << resultado.bajasObjetivo
               << " (N1:" << resultado.bajasPorNivel[0]
