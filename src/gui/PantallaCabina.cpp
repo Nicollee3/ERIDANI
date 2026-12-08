@@ -246,6 +246,9 @@ void PantallaCabina::dibujar(sf::RenderTarget& destino)
     spSat.setScale(2.0f, 2.0f);
     const float angOrb = tiempo_ * 0.9f;
     spSat.setPosition(cx + std::cos(angOrb) * 185.0f, 262.0f + std::sin(angOrb) * 62.0f);
+    const float tangenteX = -std::sin(angOrb) * 185.0f;
+    const float tangenteY = std::cos(angOrb) * 62.0f;
+    spSat.setRotation(std::atan2(tangenteY, tangenteX) * 180.0f / 3.1415926535f);
     destino.draw(spSat);
 
     // =========================================================================

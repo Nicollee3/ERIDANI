@@ -412,8 +412,12 @@ void PantallaMapa::dibujar(sf::RenderTarget& destino)
             sf::Sprite spNave(texNave);
             spNave.setOrigin(texNave.getSize().x / 2.0f, texNave.getSize().y / 2.0f);
             spNave.setScale(1.5f, 1.5f);
-            spNave.setPosition(std::round(p.posMapa.x + std::cos(tiempo_ * 2.2f) * 38.0f),
-                               std::round(p.posMapa.y + std::sin(tiempo_ * 2.2f) * 26.0f));
+            const float angOrb = tiempo_ * 2.2f;
+            spNave.setPosition(std::round(p.posMapa.x + std::cos(angOrb) * 38.0f),
+                               std::round(p.posMapa.y + std::sin(angOrb) * 26.0f));
+            const float tangenteX = -std::sin(angOrb) * 38.0f;
+            const float tangenteY = std::cos(angOrb) * 26.0f;
+            spNave.setRotation(std::atan2(tangenteY, tangenteX) * 180.0f / 3.1415926535f);
             destino.draw(spNave);
         }
     }
