@@ -46,13 +46,13 @@ endif()
 
 target_link_libraries(ElJuegoDeLaVida PRIVATE sfml-graphics sfml-window sfml-system)
 
-set(FUENTES_PRUEBA ${FUENTES})
-list(REMOVE_ITEM FUENTES_PRUEBA "${CMAKE_SOURCE_DIR}/src/main.cpp")
-add_executable(PruebaHeadless tests/prueba_headless.cpp ${FUENTES_PRUEBA})
-
-target_compile_definitions(PruebaHeadless PRIVATE SFML_STATIC)
-
-target_link_libraries(PruebaHeadless PRIVATE sfml-graphics sfml-window sfml-system)
+if(EXISTS "${CMAKE_SOURCE_DIR}/tests/prueba_headless.cpp")
+    set(FUENTES_PRUEBA ${FUENTES})
+    list(REMOVE_ITEM FUENTES_PRUEBA "${CMAKE_SOURCE_DIR}/src/main.cpp")
+    add_executable(PruebaHeadless tests/prueba_headless.cpp ${FUENTES_PRUEBA})
+    target_compile_definitions(PruebaHeadless PRIVATE SFML_STATIC)
+    target_link_libraries(PruebaHeadless PRIVATE sfml-graphics sfml-window sfml-system)
+endif()
 
 file(MAKE_DIRECTORY ${CMAKE_SOURCE_DIR}/assets)
 add_custom_command(
@@ -66,7 +66,12 @@ add_custom_command(
 if(WIN32)
     get_filename_component(COMPILADOR_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
 
-    foreach(TARGET_NOMBRE ElJuegoDeLaVida PruebaHeadless)
+    set(TARGETS_CON_RUNTIME ElJuegoDeLaVida)
+    if(TARGET PruebaHeadless)
+        list(APPEND TARGETS_CON_RUNTIME PruebaHeadless)
+    endif()
+
+    foreach(TARGET_NOMBRE ${TARGETS_CON_RUNTIME})
         set(RUNTIMES_PACKED
             "${COMPILADOR_BIN_DIR}/libgcc_s_seh-1.dll"
             "${COMPILADOR_BIN_DIR}/libstdc++-6.dll"
@@ -84,7 +89,7 @@ if(WIN32)
             "C:/msys64/ucrt64/bin/libintl-8.dll"
         )
         foreach(RUNTIME_ORIGEN ${RUNTIMES_PACKED})
-            if(RUNTIME_ORIGEN)
+            if(EXISTS "${RUNTIME_ORIGEN}")
                 add_custom_command(
                     TARGET ${TARGET_NOMBRE} POST_BUILD
                     COMMAND ${CMAKE_COMMAND} -E copy_if_different

@@ -121,7 +121,7 @@ PantallaCabina::PantallaCabina(Aplicacion& app)
     }, "ui/boton_historia_casa", tamBtn);
     botones_.emplace_back(btnVolverACasa_);
 
-    auto* btnMenu = new Boton(app.recursos(), "Menú Principal", sf::Vector2f(cx, 646.0f), [this] {
+    auto* btnMenu = new Boton(app.recursos(), "Menú Principal", sf::Vector2f(cx - 136.0f, 646.0f), [this] {
         app_.irA(EstadoApp::Menu);
     }, "ui/boton_historia_menu", sf::Vector2u(54, 10));
     btnMenu->setColorTinte(sf::Color(180, 200, 225));
@@ -133,9 +133,10 @@ PantallaCabina::PantallaCabina(Aplicacion& app)
             app_.historia().inicializarColoniaTerraNova(app_.ajustes().bichitosIniciales);
             mensajeAviso_ = "Nueva partida iniciada";
             tiempoAviso_ = 2.6f;
+            app_.irA(EstadoApp::CabinaNave);
         }, "ui/boton_historia_menu", sf::Vector2u(54, 10));
     btnReiniciar_->setColorTinte(sf::Color(255, 120, 120));
-    btnReiniciar_->setHabilitado(false);
+    btnReiniciar_->setHabilitado(true);
     botones_.emplace_back(btnReiniciar_);
 }
 
@@ -197,10 +198,6 @@ void PantallaCabina::actualizar(float dt)
             mensajeAviso_ = "Callejón sin salida: no quedan bichitos ni combustible suficiente";
             tiempoAviso_ = 3.2f;
         }
-    }
-    else
-    {
-        btnReiniciar_->setHabilitado(false);
     }
 }
 
