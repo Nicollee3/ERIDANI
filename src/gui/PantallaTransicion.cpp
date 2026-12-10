@@ -1,3 +1,7 @@
+/**
+ * @file PantallaTransicion.cpp
+ * @brief Implementación de las cinemáticas pixel art de despegue, aterrizaje, migración y viaje espacial.
+ */
 #include "gui/PantallaTransicion.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

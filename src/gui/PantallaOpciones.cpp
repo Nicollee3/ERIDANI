@@ -1,3 +1,7 @@
+/**
+ * @file PantallaOpciones.cpp
+ * @brief Implementación de la pantalla de ajustes generales de la simulación.
+ */
 #include "gui/PantallaOpciones.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

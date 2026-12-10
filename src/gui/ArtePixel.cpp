@@ -1,3 +1,8 @@
+/**
+ * @file ArtePixel.cpp
+ * @brief Implementación de utilidades de dibujo procedural en pixel art para ERIDANI.
+ * @details Dibuja planetas, nave espacial Bio-Arca, hologramas y decoraciones de cabina.
+ */
 #include "gui/ArtePixel.h"
 #include "gui/Config.h"
 #include <algorithm>

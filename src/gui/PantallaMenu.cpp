@@ -1,3 +1,7 @@
+/**
+ * @file PantallaMenu.cpp
+ * @brief Implementación del menú principal animado de ERIDANI.
+ */
 #include "gui/PantallaMenu.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

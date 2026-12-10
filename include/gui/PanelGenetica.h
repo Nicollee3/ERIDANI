@@ -1,3 +1,8 @@
+/**
+ * @file PanelGenetica.h
+ * @brief Visor interactivo de ficha genética y árbol N-ario genealógico con zoom y paneo.
+ */
+
 #ifndef GUI_PANEL_GENETICA_H
 #define GUI_PANEL_GENETICA_H
 

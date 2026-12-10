@@ -1,3 +1,8 @@
+/**
+ * @file PantallaPlanetaHistoria.cpp
+ * @brief Implementación de la pantalla de colonia planetaria en Modo Historia.
+ * @details Integra MotorGrafico con embarque/desembarque de bichitos, replicación genética y combustible.
+ */
 #include "gui/PantallaPlanetaHistoria.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

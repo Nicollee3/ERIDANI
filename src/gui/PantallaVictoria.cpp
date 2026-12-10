@@ -1,3 +1,7 @@
+/**
+ * @file PantallaVictoria.cpp
+ * @brief Implementación de la pantalla final de misión cumplida al retornar a la Tierra.
+ */
 #include "gui/PantallaVictoria.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

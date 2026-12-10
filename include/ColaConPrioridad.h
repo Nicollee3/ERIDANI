@@ -1,13 +1,15 @@
-/*
+/**
  * @file ColaConPrioridad.h
- * @brief Colas de prioridad para el ciclo de mortandad:
- *        1) ColaPrioridad (3 niveles O(1)): usada por La Parca en desastres naturales.
- *           Nivel 0 (Crítico):    poca vida, enfermos o viejitos (>= 75% de su edad máxima).
- *           Nivel 1 (Intermedio): jóvenes y adultos sanos.
- *           Nivel 2 (Protegido):  inmunes y recién nacidos.
- *           Los inmortales no entran a esta cola.
- *        2) ColaPrioridadVejez (Min-Heap O(log n)): ordena a los bichitos mortales
- *           según el instante en que su edadActual alcanza su edadMaxima.
+ * @brief Colas con prioridad para el ciclo de mortandad en ERIDANI.
+ * @details Implementa dos estructuras especializadas:
+ *          1) ColaPrioridad (3 niveles fijos en O(1), respaldados por colas con filosofía FIFO):
+ *             usada por ENTROPÍA en desastres espaciales y control de sobrepoblación.
+ *             Nivel 0 (Crítico):    poca vida, enfermos o viejitos (>= 75% de su edad máxima).
+ *             Nivel 1 (Intermedio): jóvenes y adultos sanos.
+ *             Nivel 2 (Protegido):  inmunes y recién nacidos.
+ *             Los inmortales no entran en esta cola.
+ *          2) ColaPrioridadVejez (montículo binario mínimo / Min-Heap en O(log n)):
+ *             ordena a los bichitos mortales según el instante exacto en que alcanzan su edad máxima.
  */
 
 #ifndef COLA_PRIORIDAD_H

@@ -1,3 +1,7 @@
+/**
+ * @file Aplicacion.cpp
+ * @brief Implementación del bucle principal, gestión de ventana SFML y máquina de estados de pantallas.
+ */
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"
 #include "gui/PantallaAlmacen.h"

@@ -1,3 +1,9 @@
+/**
+ * @file ArbolGenealogico.cpp
+ * @brief Implementación de los árboles N-arios genealógicos (ArbolLinajeGen) y del RegistroGenetico.
+ * @details Gestiona el registro de portadores, el conteo de hojas para renderizado,
+ *          la indexación hash en O(1) promedio y la liberación recursiva de ramas.
+ */
 #include "ArbolGenealogico.h"
 #include <cassert>
 #include <iostream>

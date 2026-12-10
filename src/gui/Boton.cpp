@@ -1,3 +1,7 @@
+/**
+ * @file Boton.cpp
+ * @brief Implementación del componente interactivo Boton con estados visuales pixel art.
+ */
 #include "gui/Boton.h"
 #include "gui/Config.h"
 #include "gui/GestorRecursos.h"
