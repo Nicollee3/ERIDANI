@@ -1,3 +1,7 @@
+/**
+ * @file BarraLateral.cpp
+ * @brief Implementación del panel lateral de telemetría, controles y disparo de eventos en simulación.
+ */
 #include "gui/BarraLateral.h"
 #include "MotorGrafico.h"
 #include "gui/Config.h"

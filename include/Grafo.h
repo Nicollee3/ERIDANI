@@ -1,8 +1,8 @@
-/*
+/**
  * @file Grafo.h
- * @brief Estructura de datos Grafo ponderado no dirigido para el mapa galáctico de 8 planetas.
- * @details Usa ArregloDinamico para las listas de adyacencia e implementa el algoritmo
- *          de Dijkstra para calcular la ruta de menor consumo de combustible entre planetas.
+ * @brief Grafo ponderado no dirigido para el mapa galáctico de 8 exoplanetas en ERIDANI.
+ * @details Emplea ArregloDinamico para sus listas de adyacencia e implementa el algoritmo
+ *          de Dijkstra para calcular la ruta de menor consumo de biocombustible.
  */
 
 #ifndef GRAFO_H
@@ -14,6 +14,10 @@
 #include <vector>
 #include "ArregloDinamico.h"
 
+/**
+ * @enum ObstaculoRuta
+ * @brief Clasificación de peligros espaciales presentes en una ruta interestelar.
+ */
 enum class ObstaculoRuta
 {
     Despejado,
@@ -23,6 +27,11 @@ enum class ObstaculoRuta
     TormentaSolar
 };
 
+/**
+ * @brief Devuelve el nombre legible del obstáculo espacial de una ruta.
+ * @param obs Tipo de obstáculo.
+ * @return Cadena descriptiva para la interfaz de mapa.
+ */
 inline std::string nombreObstaculo(ObstaculoRuta obs)
 {
     switch (obs)
@@ -36,6 +45,10 @@ inline std::string nombreObstaculo(ObstaculoRuta obs)
     }
 }
 
+/**
+ * @struct AristaRuta
+ * @brief Representa una arista ponderada entre dos planetas del mapa galáctico.
+ */
 struct AristaRuta
 {
     int destino = -1;
@@ -44,6 +57,10 @@ struct AristaRuta
     float curvatura = 0.0f;
 };
 
+/**
+ * @struct ResultadoDijkstra
+ * @brief Resultado del cálculo de camino mínimo entre dos planetas.
+ */
 struct ResultadoDijkstra
 {
     bool alcanzable = false;
@@ -51,21 +68,36 @@ struct ResultadoDijkstra
     std::vector<int> camino;
 };
 
+/**
+ * @class GrafoPlanetas
+ * @brief Grafo no dirigido ponderado con listas de adyacencia sobre ArregloDinamico.
+ */
 class GrafoPlanetas
 {
 public:
     static constexpr int MAX_PLANETAS = 8;
 
+    /** @brief Inicializa el grafo con MAX_PLANETAS vértices sin aristas. */
     GrafoPlanetas() : numNodos_(MAX_PLANETAS) {}
 
+    /** @brief Elimina todas las aristas de las listas de adyacencia. */
     void limpiar()
     {
         for (int i = 0; i < MAX_PLANETAS; ++i)
             adyacencia_[i].vaciar();
     }
 
+    /** @brief Retorna la cantidad de vértices (planetas) del grafo. */
     int cantidadNodos() const { return numNodos_; }
 
+    /**
+     * @brief Agrega una ruta bidireccional ponderada entre dos planetas.
+     * @param u Índice del planeta origen.
+     * @param v Índice del planeta destino.
+     * @param costoCombustible Peso de la arista en unidades de biocombustible.
+     * @param obstaculo Tipo de peligro espacial en la ruta.
+     * @param curvatura Desplazamiento curvo para su representación gráfica.
+     */
     void agregarAristaBidireccional(int u, int v, int costoCombustible,
                                     ObstaculoRuta obstaculo = ObstaculoRuta::Despejado,
                                     float curvatura = 0.0f)
@@ -79,11 +111,23 @@ public:
         adyacencia_[v].generar(vuelta);
     }
 
+    /**
+     * @brief Retorna la lista de adyacencia del planeta indicado en O(1).
+     * @param u Índice del planeta.
+     * @return Referencia constante al ArregloDinamico de rutas vecinas.
+     */
     const ArregloDinamico<AristaRuta>& vecinosDe(int u) const
     {
         return adyacencia_[u];
     }
 
+    /**
+     * @brief Busca una arista directa entre los planetas u y v.
+     * @param u Planeta origen.
+     * @param v Planeta destino.
+     * @param salida Estructura donde se copia la arista si existe.
+     * @return true si existe conexión directa entre u y v.
+     */
     bool obtenerArista(int u, int v, AristaRuta& salida) const
     {
         if (u < 0 || u >= numNodos_ || v < 0 || v >= numNodos_)
@@ -101,6 +145,12 @@ public:
         return false;
     }
 
+    /**
+     * @brief Ejecuta el algoritmo de Dijkstra para hallar la ruta de menor consumo de combustible.
+     * @param origen Índice del planeta de partida.
+     * @param destino Índice del planeta objetivo.
+     * @return ResultadoDijkstra con alcanzabilidad, costo mínimo y secuencia de vértices.
+     */
     ResultadoDijkstra dijkstra(int origen, int destino) const
     {
         ResultadoDijkstra res;

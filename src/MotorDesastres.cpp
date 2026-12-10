@@ -1,3 +1,9 @@
+/**
+ * @file MotorDesastres.cpp
+ * @brief Implementación del sistema ENTROPÍA (catálogo de 16 desastres espaciales y sobrepoblación).
+ * @details Clasifica la población mortal mediante ColaPrioridad de 3 niveles respaldados por
+ *          colas con filosofía FIFO, aplicando bajas en O(1) amortizado por individuo.
+ */
 #include "MotorDesastres.h"
 #include <algorithm>
 #include <cmath>

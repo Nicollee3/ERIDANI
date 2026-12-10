@@ -1,3 +1,10 @@
+/**
+ * @file Bichito.cpp
+ * @brief Implementación del comportamiento autónomo, genética y navegación de Bichito.
+ * @details Incluye mezcla y mutación gaussiana de genomas, máquina de estados vitales,
+ *          búsqueda dinámica de comida mediante RTree + GrafoComida (Dijkstra),
+ *          reproducción sexual, mitosis, canibalismo, vampirismo y teletransporte.
+ */
 #include "Bichito.h"
 #include "GeneradorId.h"
 #include "ArregloDinamico.h"

@@ -1,3 +1,8 @@
+/**
+ * @file GestorRecursos.cpp
+ * @brief Implementación del gestor de fuentes, texturas y generación procedural de sprites pixel art.
+ * @details Genera en memoria las texturas de terreno por planeta, sprites de bichitos y comidas.
+ */
 #include "gui/GestorRecursos.h"
 #include "gui/Config.h"
 #include <cmath>

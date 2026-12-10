@@ -1,3 +1,7 @@
+/**
+ * @file Etiqueta.cpp
+ * @brief Implementación del componente tipográfico Etiqueta sobre SFML.
+ */
 #include "gui/Etiqueta.h"
 #include "gui/GestorRecursos.h"
 #include <algorithm>

@@ -1,3 +1,10 @@
+/**
+ * @file MotorGrafico.cpp
+ * @brief Implementación del motor de simulación en tiempo real y renderizado pixel art en SFML.
+ * @details Coordina la actualización a 60 FPS de ArregloDinamico, Diccionario, RTree,
+ *          GrafoComida (Kruskal y Dijkstra), ColaCircular, ColaPrioridadVejez, ENTROPÍA
+ *          y RegistroGenetico, además de las animaciones climáticas y cataclismos.
+ */
 #include "MotorGrafico.h"
 #include "gui/Config.h"
 #include "EstadoHistoria.h"

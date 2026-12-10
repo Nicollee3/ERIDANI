@@ -1,3 +1,7 @@
+/**
+ * @file PanelGenes.cpp
+ * @brief Implementación de la barra superior de genes estáticos y selector de inserción.
+ */
 #include "gui/PanelGenes.h"
 #include "MotorGrafico.h"
 #include "gui/Config.h"

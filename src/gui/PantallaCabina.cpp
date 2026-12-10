@@ -1,3 +1,7 @@
+/**
+ * @file PantallaCabina.cpp
+ * @brief Implementación del puente de mando pixel art (Cabina de la nave Bio-Arca).
+ */
 #include "gui/PantallaCabina.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

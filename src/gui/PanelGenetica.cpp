@@ -1,3 +1,7 @@
+/**
+ * @file PanelGenetica.cpp
+ * @brief Implementación de la tarjeta de inspección genética y visor interactivo del árbol N-ario.
+ */
 #include "gui/PanelGenetica.h"
 #include "gui/Config.h"
 #include "gui/GestorRecursos.h"

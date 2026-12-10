@@ -1,3 +1,10 @@
+/**
+ * @file EstadoHistoria.cpp
+ * @brief Implementación del estado persistente del Modo Historia (Misión Bio-Arca).
+ * @details Construye los 8 exoplanetas con sus climas, configura las 14 rutas ponderadas
+ *          en GrafoPlanetas, ejecuta BFS con cola con filosofía FIFO para escalar capacidades
+ *          ecológicas y gestiona combustible, nave, genes descubiertos y detección sin salida.
+ */
 #include "EstadoHistoria.h"
 #include "GeneradorId.h"
 #include <algorithm>

@@ -1,3 +1,8 @@
+/**
+ * @file main.cpp
+ * @brief Punto de entrada de la aplicación ERIDANI (C++17 / SFML).
+ * @details Inicializa la semilla aleatoria y transfiere el control al bucle principal en Aplicacion.
+ */
 #include <cstdlib>
 #include <ctime>
 #include "gui/Aplicacion.h"

@@ -1,3 +1,7 @@
+/**
+ * @file PantallaMapa.cpp
+ * @brief Implementación del mapa galáctico interactivo con visualización de rutas óptimas de Dijkstra.
+ */
 #include "gui/PantallaMapa.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

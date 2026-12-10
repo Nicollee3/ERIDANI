@@ -1,3 +1,7 @@
+/**
+ * @file PantallaAlmacen.cpp
+ * @brief Implementación de la pantalla de Bóveda Genética del Astronauta en el Modo Historia.
+ */
 #include "gui/PantallaAlmacen.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

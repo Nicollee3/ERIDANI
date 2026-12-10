@@ -1,3 +1,11 @@
+/**
+ * @file MotorGrafico.h
+ * @brief Motor principal de simulación ecológica, física y renderizado en SFML de ERIDANI.
+ * @details Integra ArregloDinamico, Diccionario, RTree, GrafoComida (Kruskal y Dijkstra),
+ *          ColaCircular (estaciones/climas), ColaPrioridadVejez (montículo mínimo),
+ *          MotorDesastres (ENTROPÍA) y RegistroGenetico (árboles N-arios por gen).
+ */
+
 #ifndef MOTOR_GRAFICO_H
 #define MOTOR_GRAFICO_H
 

@@ -1,3 +1,7 @@
+/**
+ * @file PantallaSimulacion.cpp
+ * @brief Implementación de la pantalla de simulación abierta (Modo Libre / Sandbox).
+ */
 #include "gui/PantallaSimulacion.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"

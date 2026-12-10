@@ -1,3 +1,10 @@
+/**
+ * @file PanelGenes.h
+ * @brief Selector gráfico de genes estáticos en la barra superior de la simulación.
+ * @details Permite inspeccionar los árboles genealógicos de los genes activos e
+ *          inyectar bichitos con un gen específico en el Modo Libre.
+ */
+
 #ifndef GUI_PANEL_GENES_H
 #define GUI_PANEL_GENES_H
 

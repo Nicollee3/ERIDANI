@@ -1,3 +1,7 @@
+/**
+ * @file PantallaCreditos.cpp
+ * @brief Implementación de la pantalla de créditos del equipo desarrollador de ERIDANI.
+ */
 #include "gui/PantallaCreditos.h"
 #include "gui/Aplicacion.h"
 #include "gui/Config.h"
