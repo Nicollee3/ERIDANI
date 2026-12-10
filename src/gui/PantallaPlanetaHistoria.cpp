@@ -41,9 +41,26 @@ void PantallaPlanetaHistoria::alternarSeleccionBichito(int id)
 {
     const auto iter = std::find(bichitosSeleccionados_.begin(), bichitosSeleccionados_.end(), id);
     if (iter == bichitosSeleccionados_.end())
+    {
         bichitosSeleccionados_.push_back(id);
+        if (!motor_.seleccionarBichitoParaEstadisticas(id))
+        {
+            bichitosSeleccionados_.pop_back();
+            mensajeAviso_ = "El bichito seleccionado ya no está disponible";
+            tiempoAviso_ = 2.0f;
+        }
+    }
     else
+    {
         bichitosSeleccionados_.erase(iter);
+        while (!bichitosSeleccionados_.empty() &&
+               !motor_.seleccionarBichitoParaEstadisticas(bichitosSeleccionados_.back()))
+        {
+            bichitosSeleccionados_.pop_back();
+        }
+        if (bichitosSeleccionados_.empty())
+            motor_.limpiarSeleccionBichito();
+    }
 
     btnConfirmarFuel_->setHabilitado(!bichitosSeleccionados_.empty());
 }

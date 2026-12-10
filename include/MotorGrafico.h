@@ -147,6 +147,7 @@ public:
         idBichitoSeleccionado = -1;
         panelGenetica.cerrar();
     }
+    bool seleccionarBichitoParaEstadisticas(int id);
     bool abrirArbolGenetico(GenEstatico gen);
     void actualizar(float dt);
     void dibujar(sf::RenderTarget& destino, GestorRecursos& recursos,

@@ -3,6 +3,7 @@
 #include "Comida.h"
 #include "Diccionario.h"
 #include "GrafoComida.h"
+#include "MotorGrafico.h"
 #include "RTree.h"
 
 #include <cmath>
@@ -74,6 +75,17 @@ int main()
         return 1;
     }
 
-    std::cout << "Pruebas headless de Mitosis superadas\n";
+    ArregloDinamico<Bichito> poblacion;
+    MotorGrafico motor(poblacion, sf::Vector2f(600.0f, 600.0f));
+    motor.agregarBichito(GenEstatico::MITOSIS);
+    const int idBichito = poblacion.obtenerRef(0).getId();
+    if (!motor.seleccionarBichitoParaEstadisticas(idBichito) ||
+        motor.seleccionarBichitoParaEstadisticas(-1))
+    {
+        std::cerr << "La seleccion de estadisticas debe aceptar IDs validos y rechazar IDs invalidos\n";
+        return 1;
+    }
+
+    std::cout << "Pruebas headless de seleccion y Mitosis superadas\n";
     return 0;
 }

@@ -577,6 +577,17 @@ int MotorGrafico::buscarBichito(float x, float y, float radio) const
     return idEncontrado;
 }
 
+bool MotorGrafico::seleccionarBichitoParaEstadisticas(int id)
+{
+    int indice = -1;
+    if (!indicesBichitos.buscar(id, indice))
+        return false;
+
+    idBichitoSeleccionado = id;
+    panelGenetica.seleccionar(poblacion.obtenerRef(indice));
+    return true;
+}
+
 float MotorGrafico::calcularFuelConversion(const std::vector<int>& ids) const
 {
     float total = 0.0f;
